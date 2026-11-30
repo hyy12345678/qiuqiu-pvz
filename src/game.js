@@ -1,4 +1,4 @@
-import { startQuiz, answerQuiz, updateQuiz, toggleUnlockAll } from './core/world.js';
+import { startQuiz, answerQuiz, updateQuiz, toggleUnlockAll, answerEnchant, updateEnchant } from './core/world.js';
 import { pickSlot, toggleShovel, pressCell, collectSun, chooseLevel, togglePause, removeSlot, pickTeamPlant } from './core/actions.js';
 import { updatePlay } from './core/sim.js';
 import { clearSelection, logicalPicker } from './ui/state.js';
@@ -20,6 +20,7 @@ export function createGame({ world, ui, frameState, audio, render, now, requestF
         if(world.slots.length) startQuiz(world); else audio.error();
         return;
       case 'answer': answerQuiz(world, action.value); return;
+      case 'enchantAnswer': answerEnchant(world, action.value); return;
       case 'pause': togglePause(world); return;
       case 'music':
         if(action.ensure) audio.ensure();
@@ -64,6 +65,7 @@ export function createGame({ world, ui, frameState, audio, render, now, requestF
       frameState.musicOn = audio.musicOn;
       if(world.state==='play' && !world.paused) updatePlay(world, dt);
       else if(world.state==='quiz') updateQuiz(world, dt);
+      else if(world.state==='play' && world.enchant) updateEnchant(world, dt);   // E36：附魔开着时战斗暂停，但反馈倒计时要走
       render(world, ui, frameState);
     } finally {
       // 一帧抛错也必须继续排下一帧。原来 requestFrame 在最后一行，任何一次

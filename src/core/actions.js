@@ -6,7 +6,8 @@ import { LEVELS } from './data/levels.js';
 import { PLANTS } from './data/plants.js';
 import { addLeafBurst } from './particles.js';
 import { applyCoffee, placePlant, removePlant } from './entities.js';
-import { startLevel } from './world.js';
+import { SHOOTERS } from './data/plants.js';
+import { startEnchant, startLevel } from './world.js';
 
 function inBounds(row, col){
   return row>=0 && row<ROWS && col>=0 && col<COLS;
@@ -111,6 +112,10 @@ export function pressCell(world, ui, row, col){
     if(r.ok) ui.sel = -1;
     return r;
   }
+  // E36：没选卡、没拿铲子时，点一株射手植物就是申请附魔。
+  // 费用、冷却、暂停的门都在 startEnchant 里：失败不扣费、不开题。
+  const target = world.grid[row][col];
+  if(target && SHOOTERS.includes(target.type)) return startEnchant(world, target);
   return { ok:false, reason:'no-selection' };
 }
 

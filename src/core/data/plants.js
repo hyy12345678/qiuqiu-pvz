@@ -19,3 +19,7 @@ export const PLANTS = {
   tiga:       { name:'迪迦奥特曼', cost:275, hp:1200, cool:30, life:25, desc:'光之巨人限时登场，蓄力后发射哉佩利敖光线贯穿整行' },
 };
 export const PLANT_ORDER = ['qiuqiu','sunflower','peashooter','snowpea','repeater','wallnut','potato','torch','cherry','puff','sunshroom','coffee','tiga'];
+
+// E36：可附魔的射手类植物白名单——它们有「发射时伤害」这条管线，附魔（×2）才有意义。
+// 规则集中在这里，不散在分支里；非射手点上去走 pressCell 的无效反馈。
+export const SHOOTERS = ['peashooter', 'snowpea', 'repeater', 'qiuqiu', 'puff', 'tiga'];

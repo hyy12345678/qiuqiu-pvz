@@ -2,10 +2,13 @@
 import { W, H, TAU } from '../../core/constants.js';
 import { clamp } from '../../core/util.js';
 import { LEVELS } from '../../core/data/levels.js';
+import { PLANTS } from '../../core/data/plants.js';
 import { isNight, isNether } from '../../core/world.js';
+import { addHotspot } from '../../ui/hotspots.js';
+import { pointInRect, getUITime } from './common.js';
 import { ctx } from '../target.js';
 import { rr, drawText } from '../paint.js';
-import { shovelIcon, pixelText } from '../skin.js';
+import { shovelIcon, pixelText, panel, ribbon, candyButton } from '../skin.js';
 import { drawSeedBank, drawProgressBar, drawTopRightButtons, drawWaveText, drawIntro } from '../hud.js';
 
 export function renderPlay(t, world, ui, musicOn){
@@ -50,6 +53,43 @@ export function renderPlay(t, world, ui, musicOn){
       drawText('夜战 · 天上不会掉太阳，快种向日葵！', bx + bw / 2 + 14, by + bh / 2 + 1, 18, '#f0f4ff', '#141a40', 4, 'center', '900');
     }
     ctx.restore();
+  }
+  // E36：附魔模态。视觉语言与战前热身同构：黑板 + 2×2 糖果按钮，孩子不用学第二个界面。
+  // 开着时战斗暂停（敌人不会趁你答题偷家），反馈闪屏后自动恢复并起冷却。
+  if(world.enchant){
+    const e = world.enchant, q = e.question;
+    const pw = 560, ph = 350, px = W / 2 - pw / 2, py = H / 2 - ph / 2 + 6;
+    panel(px, py, pw, ph, {});
+    ribbon(W / 2, py + 4, 220, 40, '附 魔 台', { color: 'purple', size: 21 });
+    drawText(PLANTS[e.plant.type].name + '：答对这题，火力翻倍 30 秒！', W / 2, py + 52, 15, '#e8d8f8', null, 0, 'center', '800');
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.beginPath(); ctx.ellipse(W / 2, py + 140, 210, 42, 0, 0, TAU); ctx.fill();
+    ctx.restore();
+    const pop = e.feedback > 0 ? 1 + Math.sin(Math.min(1, (0.9 - e.feedback) / 0.25) * Math.PI) * 0.12 : 1;
+    ctx.save();
+    ctx.translate(W / 2, py + 140); ctx.scale(pop, pop);
+    drawText(q.text, 0, 0, 50, '#ffffff', '#2a0c58', 9, 'center', '900');
+    ctx.restore();
+    const bw = 230, bh = 56, bx0 = W / 2 - bw - 11, bx1 = W / 2 + 11, by0 = py + 196, by1 = py + 268;
+    const ANSWER_COLORS = ['green', 'blue', 'orange', 'purple'];
+    for(let i = 0; i < 4; i++){
+      const bx = (i % 2 === 0) ? bx0 : bx1, by = (i < 2) ? by0 : by1;
+      if(e.feedback > 0){
+        // 反馈期按钮不可再点
+      } else {
+        addHotspot(ui, bx, by, bw, bh, 'ench' + i, { type: 'enchantAnswer', value: q.options[i] });
+      }
+      const hover = e.feedback <= 0 && pointInRect(ui, bx, by, bw, bh);
+      candyButton(bx, by, bw, bh, String(q.options[i]), { hover, color: ANSWER_COLORS[i], size: 27, r: 16, t: getUITime() });
+    }
+    if(e.feedback > 0){
+      ctx.fillStyle = e.correct ? 'rgba(80,200,60,0.22)' : 'rgba(220,40,30,0.25)';
+      ctx.fillRect(px, py, pw, ph);
+      drawText(e.correct ? '附魔成功！' : '答错了，阳光不退哦', W / 2, py + ph - 28, 20,
+        e.correct ? '#c8ffc0' : '#ffd0c0', 'rgba(0,0,0,0.6)', 4, 'center', '900');
+    }
+    return;   // 附魔期间只画 HUD 与模态：暂停幕、铲子光标都不必叠上来
   }
   if(ui.shovel && ui.mouse.x >= 0){
     ctx.save();

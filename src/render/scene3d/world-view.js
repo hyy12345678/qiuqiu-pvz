@@ -115,6 +115,7 @@ export function createWorldView(opts = {}){
     const e = { dt, night, asleep: !!p.asleep, hurt: v.hurtT > 0 ? 1 : 0 };
     PLANT_MODELS[p.type].animate(v.inst, p, t, e);
     let flash = e.glow || 0, tint = e.tint || null;
+    if((p.enchantT || 0) > 0) flash = Math.max(flash, 0.22 + Math.sin(t * 12) * 0.12);   // E36：附魔增益期持续呼吸发亮
     if(p.asleep){
       tint = SLEEP_TINT;
       v.sleepT -= dt;

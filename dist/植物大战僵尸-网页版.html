@@ -12,7 +12,7 @@
 <body>
 <canvas id="game"></canvas>
 <script>
-/* build: v0.1.0 pretty · src b4a3d062 */
+/* build: v0.1.0 pretty · src 9a2a5e96 */
 "use strict";
 (() => {
   // src/core/rng.js
@@ -367,58 +367,59 @@
   }
 
   // src/core/quiz.js
-  function makeQuiz(rng = Math.random, level = 0) {
+  function makeQuestion(rng = Math.random, level = 0) {
     const randi2 = (a, b) => Math.floor(a + rng() * (b - a + 1));
-    const qs = [];
-    for (let i = 0; i < 3; i++) {
-      let text, answer, pool;
-      if (level >= 4) {
-        const a = randi2(2, 9), b = randi2(2, 9);
-        text = a + " × □ = " + a * b;
-        answer = b;
-        pool = [b + 1, b - 1, b + 2, b - 2, b + 3, b - 3];
-      } else if (level >= 2) {
-        const a = randi2(2, 9), b = randi2(2, 9);
-        text = a + " × " + b + " = ?";
-        answer = a * b;
-        pool = [answer + a, answer - a, answer + b, answer - b];
+    let text, answer, pool;
+    if (level >= 4) {
+      const a = randi2(2, 9), b = randi2(2, 9);
+      text = a + " × □ = " + a * b;
+      answer = b;
+      pool = [b + 1, b - 1, b + 2, b - 2, b + 3, b - 3];
+    } else if (level >= 2) {
+      const a = randi2(2, 9), b = randi2(2, 9);
+      text = a + " × " + b + " = ?";
+      answer = a * b;
+      pool = [answer + a, answer - a, answer + b, answer - b];
+    } else {
+      if (rng() < 0.5) {
+        const a = randi2(30, 89);
+        const b = randi2(10, a - 1);
+        answer = a - b;
+        text = a + " − " + b + " = ?";
       } else {
-        if (rng() < 0.5) {
-          const a = randi2(30, 89);
-          const b = randi2(10, a - 1);
-          answer = a - b;
-          text = a + " − " + b + " = ?";
-        } else {
-          const a = randi2(20, 79);
-          const b = randi2(11, 99 - a);
-          answer = a + b;
-          text = a + " + " + b + " = ?";
-        }
-        pool = null;
+        const a = randi2(20, 79);
+        const b = randi2(11, 99 - a);
+        answer = a + b;
+        text = a + " + " + b + " = ?";
       }
-      const opts = [answer];
-      if (pool) {
-        for (const d of pool) {
-          if (opts.length >= 4) break;
-          if (d > 0 && !opts.includes(d)) opts.push(d);
-        }
-      } else {
-        let guard = 0;
-        while (opts.length < 4 && guard++ < 200) {
-          let d = answer + randi2(-9, 9);
-          if (d < 0) d = answer + randi2(1, 9);
-          if (!opts.includes(d)) opts.push(d);
-        }
-      }
-      let bump = 1;
-      while (opts.length < 4) {
-        const d = answer + bump;
-        if (!opts.includes(d)) opts.push(d);
-        bump++;
-      }
-      shuffle(opts, rng);
-      qs.push({ text, answer, options: opts });
+      pool = null;
     }
+    const opts = [answer];
+    if (pool) {
+      for (const d of pool) {
+        if (opts.length >= 4) break;
+        if (d > 0 && !opts.includes(d)) opts.push(d);
+      }
+    } else {
+      let guard = 0;
+      while (opts.length < 4 && guard++ < 200) {
+        let d = answer + randi2(-9, 9);
+        if (d < 0) d = answer + randi2(1, 9);
+        if (!opts.includes(d)) opts.push(d);
+      }
+    }
+    let bump = 1;
+    while (opts.length < 4) {
+      const d = answer + bump;
+      if (!opts.includes(d)) opts.push(d);
+      bump++;
+    }
+    shuffle(opts, rng);
+    return { text, answer, options: opts };
+  }
+  function makeQuiz(rng = Math.random, level = 0) {
+    const qs = [];
+    for (let i = 0; i < 3; i++) qs.push(makeQuestion(rng, level));
     return qs;
   }
 
@@ -540,7 +541,11 @@
       },
       winT: 0,
       loseZombie: null,
-      quiz: null
+      quiz: null,
+      enchant: null,
+      // E36：附魔模态（开着时战斗暂停）
+      enchantCool: 0
+      // E36：附魔冷却（全局共享）
     };
   }
   function startLevel(world, li) {
@@ -591,6 +596,8 @@
     world.winT = 0;
     world.loseZombie = null;
     world.visual.nightHint = lv.night ? 8 : 0;
+    world.enchant = null;
+    world.enchantCool = 0;
     world.visual.shake = 0;
     world.visual.flash = 0;
     world.ports.sound("click");
@@ -627,6 +634,50 @@
         } else {
           beginPlay(world, q.energy);
         }
+      }
+    }
+  }
+  var ENCHANT = { COST: 25, BUFF: 30, COOL: 40, FEEDBACK: 0.9 };
+  function startEnchant(world, plant) {
+    if (world.state !== "play") return { ok: false, reason: "wrong-state" };
+    if (world.paused || world.enchant) return { ok: false, reason: "busy" };
+    if (world.enchantCool > 0) {
+      world.ports.sound("error");
+      return { ok: false, reason: "cooling" };
+    }
+    if (world.sun < ENCHANT.COST) {
+      world.ports.sound("error");
+      world.sunFlash = 0.5;
+      return { ok: false, reason: "not-enough-sun" };
+    }
+    world.sun -= ENCHANT.COST;
+    world.enchant = { plant, question: makeQuestion(world.rng, world.level), feedback: 0, correct: null };
+    world.paused = true;
+    world.ports.sound("select");
+    return { ok: true };
+  }
+  function answerEnchant(world, value) {
+    const e = world.enchant;
+    if (!e || e.feedback > 0) return { ok: false, reason: "busy" };
+    e.correct = value === e.question.answer;
+    if (e.correct) {
+      e.plant.enchantT = ENCHANT.BUFF;
+      world.ports.sound("select");
+    } else {
+      world.ports.sound("error");
+    }
+    e.feedback = ENCHANT.FEEDBACK;
+    return { ok: true, correct: e.correct };
+  }
+  function updateEnchant(world, dt) {
+    const e = world.enchant;
+    if (!e) return;
+    if (e.feedback > 0) {
+      e.feedback -= dt;
+      if (e.feedback <= 0) {
+        world.enchant = null;
+        world.paused = false;
+        world.enchantCool = ENCHANT.COOL;
       }
     }
   }
@@ -1291,11 +1342,12 @@
       ["💣", "炸弹僵尸：靠近植物会自爆！提前打爆它，或铲掉植物拆引信"],
       ["✨", "瞬移僵尸：会闪现跳过防线还会换行！用寒冰射手冻住它"],
       ["🌋", "第 5 关 · 烈焰下界：天上不掉矿石，但蘑菇不用打盹，直接开工"],
+      ["🪄", "战斗中点一株射手植物可以附魔：答对一题火力翻倍 30 秒（25 阳光）"],
       ["🌙", "夜间关卡：天上不掉太阳，开局多给 100 阳光"],
       ["🏁", "小推车是最后防线，消灭全部僵尸即可过关"]
     ];
     for (let i = 0; i < lines.length; i++) {
-      const y = py + 60 + i * 22;
+      const y = py + 60 + i * 21;
       if (i % 2 === 0) {
         const g2 = "rgba(255,255,255,0.05)";
         drawRow(px + 26, y - 12, pw - 52, 23, g2);
@@ -1330,6 +1382,7 @@
     tiga: { name: "迪迦奥特曼", cost: 275, hp: 1200, cool: 30, life: 25, desc: "光之巨人限时登场，蓄力后发射哉佩利敖光线贯穿整行" }
   };
   var PLANT_ORDER = ["qiuqiu", "sunflower", "peashooter", "snowpea", "repeater", "wallnut", "potato", "torch", "cherry", "puff", "sunshroom", "coffee", "tiga"];
+  var SHOOTERS = ["peashooter", "snowpea", "repeater", "qiuqiu", "puff", "tiga"];
 
   // src/core/data/zombies.js
   var ZTYPES = {
@@ -1928,6 +1981,52 @@
       }
       ctx.restore();
     }
+    if (world.enchant) {
+      const e = world.enchant, q = e.question;
+      const pw = 560, ph = 350, px = W / 2 - pw / 2, py = H / 2 - ph / 2 + 6;
+      panel(px, py, pw, ph, {});
+      ribbon(W / 2, py + 4, 220, 40, "附 魔 台", { color: "purple", size: 21 });
+      drawText(PLANTS[e.plant.type].name + "：答对这题，火力翻倍 30 秒！", W / 2, py + 52, 15, "#e8d8f8", null, 0, "center", "800");
+      ctx.save();
+      ctx.fillStyle = "rgba(0,0,0,0.35)";
+      ctx.beginPath();
+      ctx.ellipse(W / 2, py + 140, 210, 42, 0, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+      const pop = e.feedback > 0 ? 1 + Math.sin(Math.min(1, (0.9 - e.feedback) / 0.25) * Math.PI) * 0.12 : 1;
+      ctx.save();
+      ctx.translate(W / 2, py + 140);
+      ctx.scale(pop, pop);
+      drawText(q.text, 0, 0, 50, "#ffffff", "#2a0c58", 9, "center", "900");
+      ctx.restore();
+      const bw = 230, bh = 56, bx0 = W / 2 - bw - 11, bx1 = W / 2 + 11, by0 = py + 196, by1 = py + 268;
+      const ANSWER_COLORS2 = ["green", "blue", "orange", "purple"];
+      for (let i = 0; i < 4; i++) {
+        const bx = i % 2 === 0 ? bx0 : bx1, by = i < 2 ? by0 : by1;
+        if (e.feedback > 0) {
+        } else {
+          addHotspot(ui, bx, by, bw, bh, "ench" + i, { type: "enchantAnswer", value: q.options[i] });
+        }
+        const hover = e.feedback <= 0 && pointInRect(ui, bx, by, bw, bh);
+        candyButton(bx, by, bw, bh, String(q.options[i]), { hover, color: ANSWER_COLORS2[i], size: 27, r: 16, t: getUITime() });
+      }
+      if (e.feedback > 0) {
+        ctx.fillStyle = e.correct ? "rgba(80,200,60,0.22)" : "rgba(220,40,30,0.25)";
+        ctx.fillRect(px, py, pw, ph);
+        drawText(
+          e.correct ? "附魔成功！" : "答错了，阳光不退哦",
+          W / 2,
+          py + ph - 28,
+          20,
+          e.correct ? "#c8ffc0" : "#ffd0c0",
+          "rgba(0,0,0,0.6)",
+          4,
+          "center",
+          "900"
+        );
+      }
+      return;
+    }
     if (ui.shovel && ui.mouse.x >= 0) {
       ctx.save();
       ctx.globalAlpha = 0.95;
@@ -2457,6 +2556,8 @@
       if (r.ok) ui.sel = -1;
       return r;
     }
+    const target = world.grid[row][col];
+    if (target && SHOOTERS.includes(target.type)) return startEnchant(world, target);
     return { ok: false, reason: "no-selection" };
   }
   function collectSun(world, x, y) {
@@ -2613,6 +2714,7 @@
       }
       p.recoil = Math.max(0, p.recoil - dt * (p.type === "qiuqiu" ? 4 : 1.4));
       p.flash = Math.max(0, (p.flash || 0) - dt);
+      if (p.enchantT > 0) p.enchantT -= dt;
       if (p.asleep) continue;
       switch (p.type) {
         case "sunflower":
@@ -2648,7 +2750,7 @@
               const py = p.fy - 44;
               const isMissile = world.rng() < 0.08;
               const type = isMissile ? "missile" : "bullet";
-              const dmg = isMissile ? 90 : 15;
+              const dmg = (isMissile ? 90 : 15) * (p.enchantT > 0 ? 2 : 1);
               const vx = isMissile ? 300 : 520;
               world.peas.push({ x: p.cx + 52, y: py, row: p.row, type, dmg, vx, prevX: p.cx + 52 });
               if (isMissile) world.ports.sound("missile");
@@ -2658,7 +2760,7 @@
               p.recoil = 1;
               p.flash = 0.09;
               const py = p.fy - 28;
-              world.peas.push({ x: p.cx + 14, y: py, row: p.row, type: "spore", dmg: 20, vx: 300, prevX: p.cx + 14 });
+              world.peas.push({ x: p.cx + 14, y: py, row: p.row, type: "spore", dmg: 20 * (p.enchantT > 0 ? 2 : 1), vx: 300, prevX: p.cx + 14 });
               world.ports.sound("shoot");
             } else {
               p.fireT = 1.4;
@@ -2666,9 +2768,10 @@
               p.flash = 0.09;
               const py = p.fy - 52;
               const kind = p.type === "snowpea" ? "snow" : "pea";
-              world.peas.push({ x: p.cx + 30, y: py, row: p.row, type: kind, dmg: 20, vx: 340, prevX: p.cx + 30 });
+              const dmg = 20 * (p.enchantT > 0 ? 2 : 1);
+              world.peas.push({ x: p.cx + 30, y: py, row: p.row, type: kind, dmg, vx: 340, prevX: p.cx + 30 });
               if (p.type === "repeater") {
-                world.peas.push({ x: p.cx + 12, y: py + 6, row: p.row, type: kind, dmg: 20, vx: 340, prevX: p.cx + 12 });
+                world.peas.push({ x: p.cx + 12, y: py + 6, row: p.row, type: kind, dmg, vx: 340, prevX: p.cx + 12 });
               }
               if (kind === "snow") world.ports.sound("snowShoot");
               else world.ports.sound("shoot");
@@ -2734,7 +2837,7 @@
             p.fireT = 6.5;
             p.recoil = 1;
             p.flash = 0.4;
-            world.peas.push({ x: p.cx - 30, y: p.fy - 58, row: p.row, type: "beam", dmg: 400, vx: 720, prevX: p.cx - 30 });
+            world.peas.push({ x: p.cx - 30, y: p.fy - 58, row: p.row, type: "beam", dmg: 400 * (p.enchantT > 0 ? 2 : 1), vx: 720, prevX: p.cx - 30 });
             v.shake = Math.max(v.shake, 0.22);
             world.ports.sound("missile");
           }
@@ -3070,6 +3173,7 @@
       }
     }
     for (const s of world.slots) if (s.cool > 0) s.cool = Math.max(0, s.cool - dt);
+    if (world.enchantCool > 0) world.enchantCool = Math.max(0, world.enchantCool - dt);
     if (v.shake > 0) v.shake -= dt;
     if (v.flash > 0) v.flash = Math.max(0, v.flash - dt * 1.4);
   }
@@ -3106,6 +3210,9 @@
           return;
         case "answer":
           answerQuiz(world, action.value);
+          return;
+        case "enchantAnswer":
+          answerEnchant(world, action.value);
           return;
         case "pause":
           togglePause(world);
@@ -3157,6 +3264,7 @@
         frameState2.musicOn = audio.musicOn;
         if (world.state === "play" && !world.paused) updatePlay(world, dt);
         else if (world.state === "quiz") updateQuiz(world, dt);
+        else if (world.state === "play" && world.enchant) updateEnchant(world, dt);
         render2(world, ui, frameState2);
       } finally {
         requestFrame(frame);
@@ -35716,6 +35824,7 @@ void main() {
       const e = { dt, night, asleep: !!p.asleep, hurt: v.hurtT > 0 ? 1 : 0 };
       PLANT_MODELS[p.type].animate(v.inst, p, t, e);
       let flash = e.glow || 0, tint = e.tint || null;
+      if ((p.enchantT || 0) > 0) flash = Math.max(flash, 0.22 + Math.sin(t * 12) * 0.12);
       if (p.asleep) {
         tint = SLEEP_TINT;
         v.sleepT -= dt;

@@ -132,6 +132,7 @@ function stepPlants(world, dt){
     if(p.hp <= 0){ removePlant(world, p); addLeafBurst(world, p.cx, p.fy-30); continue; }
     p.recoil = Math.max(0, p.recoil - dt*(p.type==='qiuqiu' ? 4 : 1.4));
     p.flash = Math.max(0, (p.flash||0) - dt);
+    if(p.enchantT > 0) p.enchantT -= dt;   // E36：附魔增益倒计时（×2 伤害见发射处）
     if(p.asleep) continue;   // 白天没被咖啡豆唤醒的蘑菇：占着格子、能被啃，但什么都不干
     switch(p.type){
       case 'sunflower': case 'sunshroom':
@@ -165,22 +166,23 @@ function stepPlants(world, dt){
             // 15%/8% 那次只降到 2.8 倍，实测不够。
             const isMissile = world.rng() < 0.08;
             const type = isMissile ? 'missile' : 'bullet';
-            const dmg = isMissile ? 90 : 15;
+            const dmg = (isMissile ? 90 : 15) * (p.enchantT > 0 ? 2 : 1);   // E36：附魔 ×2
             const vx = isMissile ? 300 : 520;
             world.peas.push({ x:p.cx+52, y:py, row:p.row, type, dmg, vx, prevX:p.cx+52 });
             if(isMissile) world.ports.sound('missile'); else world.ports.sound('gatling');
           } else if(p.type==='puff'){
             p.fireT = 1.5; p.recoil = 1; p.flash = 0.09;
             const py = p.fy - 28;
-            world.peas.push({ x:p.cx+14, y:py, row:p.row, type:'spore', dmg:20, vx:300, prevX:p.cx+14 });
+            world.peas.push({ x:p.cx+14, y:py, row:p.row, type:'spore', dmg:20 * (p.enchantT > 0 ? 2 : 1), vx:300, prevX:p.cx+14 });   // E36：附魔 ×2
             world.ports.sound('shoot');
           } else {
             p.fireT = 1.4; p.recoil = 1; p.flash = 0.09;
             const py = p.fy - 52;
             const kind = p.type==='snowpea' ? 'snow' : 'pea';
-            world.peas.push({ x:p.cx+30, y:py, row:p.row, type:kind, dmg:20, vx:340, prevX:p.cx+30 });
+            const dmg = 20 * (p.enchantT > 0 ? 2 : 1);   // E36：附魔 ×2
+            world.peas.push({ x:p.cx+30, y:py, row:p.row, type:kind, dmg, vx:340, prevX:p.cx+30 });
             if(p.type==='repeater'){
-              world.peas.push({ x:p.cx+12, y:py+6, row:p.row, type:kind, dmg:20, vx:340, prevX:p.cx+12 });
+              world.peas.push({ x:p.cx+12, y:py+6, row:p.row, type:kind, dmg, vx:340, prevX:p.cx+12 });
             }
             if(kind==='snow') world.ports.sound('snowShoot'); else world.ports.sound('shoot');
           }
@@ -231,7 +233,7 @@ function stepPlants(world, dt){
         if(has && p.fireT <= 0 && t > 0){
           p.fireT = 6.5; p.recoil = 1; p.flash = 0.4;
           // 起点放在巨人身体左侧：光线扫过整行，贴脸啃它的僵尸也算被照到
-          world.peas.push({ x:p.cx-30, y:p.fy-58, row:p.row, type:'beam', dmg:400, vx:720, prevX:p.cx-30 });
+          world.peas.push({ x:p.cx-30, y:p.fy-58, row:p.row, type:'beam', dmg:400 * (p.enchantT > 0 ? 2 : 1), vx:720, prevX:p.cx-30 });   // E36：附魔 ×2
           v.shake = Math.max(v.shake, 0.22);
           world.ports.sound('missile');
         }
@@ -570,6 +572,7 @@ function stepProgress(world, dt){
   }
 
   for(const s of world.slots) if(s.cool > 0) s.cool = Math.max(0, s.cool - dt);
+  if(world.enchantCool > 0) world.enchantCool = Math.max(0, world.enchantCool - dt);   // E36：附魔冷却
 
   if(v.shake > 0) v.shake -= dt;
   if(v.flash > 0) v.flash = Math.max(0, v.flash - dt*1.4);

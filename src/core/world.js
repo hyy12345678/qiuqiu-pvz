@@ -8,7 +8,7 @@ import { COLS, LX, ROWS } from './constants.js';
 import { LEVELS } from './data/levels.js';
 import { createPorts } from './ports.js';
 import { FX_SEED_XOR, mulberry32, randomSeed } from './rng.js';
-import { makeQuiz } from './quiz.js';
+import { makeQuestion, makeQuiz } from './quiz.js';
 import { buildSpawns } from './waves.js';
 
 export function createWorld(init = {}){
@@ -35,6 +35,8 @@ export function createWorld(init = {}){
     },
     winT:0, loseZombie:null,
     quiz:null,
+    enchant:null,         // E36：附魔模态（开着时战斗暂停）
+    enchantCool:0,        // E36：附魔冷却（全局共享）
   };
 }
 
@@ -80,6 +82,7 @@ export function beginPlay(world, startSun){
   world.skyTimer = 2; world.visual.groanTimer = 4;
   world.visual.waveText = null; world.winT = 0; world.loseZombie = null;
   world.visual.nightHint = lv.night ? 8 : 0;
+  world.enchant = null; world.enchantCool = 0;   // E36：每局重置附魔状态
   world.visual.shake = 0; world.visual.flash = 0;
   world.ports.sound('click');
 }
@@ -112,6 +115,59 @@ export function updateQuiz(world, dt){
     if(q.feedback <= 0){
       if(q.correct && q.idx < 2){ q.idx++; q.feedback = 0; }
       else { beginPlay(world, q.energy); }
+    }
+  }
+}
+
+// ---- E36：附魔台（战中答题换增益） ----
+// 状态机与 quiz 三件套同构：开题即暂停（敌人不会趁你答题偷家），
+// 反馈 0.9 秒，关闭时恢复并起冷却。花费 25 阳光在开题时扣——
+// 不花钱就能"答题暂停扫"，答错不退是自然惩罚，不加僵尸加速式的赌桌惩罚。
+export const ENCHANT = { COST: 25, BUFF: 30, COOL: 40, FEEDBACK: 0.9 };
+
+export function startEnchant(world, plant){
+  if(world.state !== 'play') return { ok:false, reason:'wrong-state' };
+  if(world.paused || world.enchant) return { ok:false, reason:'busy' };
+  if(world.enchantCool > 0){
+    world.ports.sound('error');
+    return { ok:false, reason:'cooling' };
+  }
+  if(world.sun < ENCHANT.COST){
+    world.ports.sound('error');
+    world.sunFlash = 0.5;
+    return { ok:false, reason:'not-enough-sun' };
+  }
+  world.sun -= ENCHANT.COST;
+  // 题目用本关档位（E35 爬坡）：战前热身练什么，附魔就考什么
+  world.enchant = { plant, question: makeQuestion(world.rng, world.level), feedback: 0, correct: null };
+  world.paused = true;
+  world.ports.sound('select');
+  return { ok:true };
+}
+
+export function answerEnchant(world, value){
+  const e = world.enchant;
+  if(!e || e.feedback > 0) return { ok:false, reason:'busy' };
+  e.correct = value === e.question.answer;
+  if(e.correct){
+    e.plant.enchantT = ENCHANT.BUFF;      // 30 秒火力 ×2，倒计时在 stepPlants
+    world.ports.sound('select');
+  } else {
+    world.ports.sound('error');           // 阳光不退：损失已成立
+  }
+  e.feedback = ENCHANT.FEEDBACK;
+  return { ok:true, correct: e.correct };
+}
+
+export function updateEnchant(world, dt){
+  const e = world.enchant;
+  if(!e) return;
+  if(e.feedback > 0){
+    e.feedback -= dt;
+    if(e.feedback <= 0){
+      world.enchant = null;
+      world.paused = false;
+      world.enchantCool = ENCHANT.COOL;
     }
   }
 }

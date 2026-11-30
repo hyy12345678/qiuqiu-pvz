@@ -13,6 +13,10 @@
       "count": 1
     },
     {
+      "path": "tests/enchant.test.mjs",
+      "count": 7
+    },
+    {
       "path": "tests/fingerprint.test.mjs",
       "count": 4
     },
@@ -165,9 +169,10 @@
       "count": 6
     }
   ],
-  "total": 264,
+  "total": 271,
   "covered": [
     "tests/actions.test.mjs",
+    "tests/enchant.test.mjs",
     "tests/fingerprint.test.mjs",
     "tests/game.test.mjs",
     "tests/guardrail-gates.test.mjs",

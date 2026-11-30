@@ -58,6 +58,25 @@ export function oreBuild(ore){
 }
 export const ORE_BUILDS = { coal: oreBuild('coal'), iron: oreBuild('iron'), gem: oreBuild('gem') };
 
+// E37：答题方块。紫底白问号——一眼认出"这枚不是资源，是题目"。
+const QBLOCK_FACE = { key: 'qblock:face', paint: layers(noise('#5a3a8a', 0.1), sprite([
+  '.........',
+  '...www...',
+  '..w...w..',
+  '......w..',
+  '.....w...',
+  '....w....',
+  '.........',
+  '....w....',
+  '.........',
+], { w: '#f4f0ff' }), (p, w, h) => {
+  for(let i = 0; i < w; i++){ p.px(i, 0, '#7a52b0'); p.px(i, h - 1, '#3a2260'); p.px(0, i, '#7a52b0'); p.px(w - 1, i, '#3a2260'); }
+}) };
+export function qblockBuild(rig){
+  rig.pivot('cube', 'root');
+  rig.box('cube', 'm', [12, 12, 12], [0, 0, 0], { all: QBLOCK_FACE });
+}
+
 // ---- 弹丸：每种类型一个原型，飞行中的每颗弹丸 clone 原型（共享几何与材质）----
 function basic(hex, k = 1, add = false){
   const c = new Color(hex).multiplyScalar(k);

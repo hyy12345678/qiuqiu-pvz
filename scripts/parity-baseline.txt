@@ -29,6 +29,9 @@
 '.........',
 '.........',
 '.........',
+'.........',
+'.........',
+'.........',
 '.........', '.........', 'ggggggggg', 'g...gg..g', 'ggggggggg',
 '..........',
 '..........',
@@ -37,11 +40,15 @@
 '.......kwk.',
 '......hh',
 '......kbk..',
+'......w..',
 '.....hhh',
 '.....kbk...',
+'.....w...',
 '....d....',
 '....k....',
 '....k....',
+'....w....',
+'....w....',
 '....w....',
 '....w....',
 '....w....',
@@ -52,6 +59,7 @@
 '...pp...',
 '...ss...',
 '...ss...',
+'...www...',
 '...y..y...',
 '...y..y...',
 '..hhhhhh',
@@ -66,6 +74,7 @@
 '..oyyyyo..',
 '..oyyyyo..',
 '..pppp..',
+'..w...w..',
 '..wwwww..',
 '.bbb..bb.',
 '.bk.kb.',
@@ -179,6 +188,7 @@ ZOMBIE_MODELS[z.type] ? ZOMBIE_MODELS[z.type].animate(v.inst, z, t, e) : ZOMBIE_
 ['⛏', '天上会掉矿石：煤 25 · 铁 50 · 钻石 100，点击收集（钻石落得快，还爱落在僵尸堆里）'],
 ['⛏', '铲子可以移除已种下的植物（点铲子后再点植物）'],
 ['✨', '瞬移僵尸：会闪现跳过防线还会换行！用寒冰射手冻住它'],
+['❓', '天上偶尔掉下紫色问号方块：点它答题，答对立刻 +100 阳光'],
 ['🌋', '第 5 关 · 烈焰下界：天上不掉矿石，但蘑菇不用打盹，直接开工'],
 ['🌙', '夜间关卡：天上不掉太阳，开局多给 100 阳光'],
 ['🌱', '点上方卡片选植物，再点草坪格子种下（再点一次卡片取消）'],
@@ -211,6 +221,7 @@ ZOMBIE_MODELS[z.type] ? ZOMBIE_MODELS[z.type].animate(v.inst, z, t, e) : ZOMBIE_
 ], { k: '#3a1a14', w: '#f0ead0' })) });
 ], { p: T_PURPLE, s: '#8c949e' })) };
 ], { w: '#eafffe' })) };
+], { w: '#f4f0ff' }), (p, w, h) => {
 ], { w: '#ffffff', k: '#141414' }, -2)) };
 ];
 ];
@@ -270,6 +281,7 @@ b.age += dt;
 b.core.material.opacity = Math.max(0, 1 - a / 0.22);
 b.core.position.y = R0 * 0.25;
 b.core.scale.setScalar(Math.max(0.01, R0 * 0.32 * (1 - Math.min(1, a / 0.2))));
+b.life -= dt;
 b.position.x -= k * 0.015;
 b.position.y += Math.abs(Math.sin(t * 3 + ph)) * 0.012;
 b.ring.material.opacity = Math.max(0, 1 - rk);
@@ -278,8 +290,11 @@ b.rotation.x = Math.sin(t * 1.1 + ph) * 0.03;
 b.rotation.z += Math.sin(t * 1.4 + ph) * 0.03 - k * 0.05;
 b.rotation.z = Math.sin(t * 1.3 + ph) * 0.04 + Math.sin(t * 40) * 0.06 * wob;
 b.scale.set(1, 1 + Math.sin(t * 2 + ph) * 0.015, 1);
+b.t += dt;
+b.y += 100 * dt;
 bankPlate();
 battle.add(coreNormal.points, coreAdd.points);
+battle.add(g);
 battle.add(g);
 battle.add(g);
 battle.add(g);
@@ -312,6 +327,7 @@ blinker: '闪现前进还会换行，寒冰拖住它',
 blinker: [0.55, +2],
 blinker: { coat: '#1c1428', pants: '#241a34', tie: null, shirt: '#2c2040', skin: '#241a30', skull: true },
 blinker:{ name:'瞬移僵尸', hp:500, acc:0, speed:13, blink:true },
+blockAt(p){ return p; },
 bloom.enabled = !low;
 blue: { top: '#9ad4ff', mid: '#3a8ad8', bot: '#1f5aa0', lip: '#0c2a58', ink: '#061838' },
 bomber: '炸弹僵尸来了！它靠近植物会自爆，快提前打爆它！',
@@ -379,7 +395,7 @@ candyButton(x, y, w, h, b.label, { hover, color: b.color, size: 13.5, t: getUITi
 candyButton(x, y, w, h, label, {
 canvas = c; g = cg;
 canvas = doc.createElement('canvas');
-canvas, draw, cellAt: picker.cellAt, sunAt: picker.sunAt, screenOf: picker.screenOf,
+canvas, draw, cellAt: picker.cellAt, sunAt: picker.sunAt, blockAt: picker.blockAt, screenOf: picker.screenOf,
 canvas.addEventListener('contextmenu', e=>{
 canvas.addEventListener('mousedown', e=>{
 canvas.addEventListener('mousemove', e=> handleMove(toCanvas(canvas, e)));
@@ -476,6 +492,7 @@ const BLINK_MIN = CW * 1.2;
 const BLINK_ROW_CHANCE = 0.3;
 const BLINK_TINT = new Color(0.85, 0.62, 1.35);
 const BLOCK = 0.5;
+const BLOCK_PICK_RADIUS = 52;
 const BOMBER_FUSE = 1.5;
 const BOMBER_TRIGGER = 70;
 const BOMB_FLASH = new Color(1, 1, 1);
@@ -565,6 +582,8 @@ const PLANT_ORDER = ['qiuqiu','sunflower','peashooter','snowpea','repeater','wal
 const PLANT_YAW = -0.55;
 const PX = 1 / CW;
 const PX = 32;
+const QBLOCK_FACE = { key: 'qblock:face', paint: layers(noise('#5a3a8a', 0.1), sprite([
+const QBLOCK_FIRST = 40, QBLOCK_EVERY = 65;
 const QQ_FACE = { key: 'qq:face', paint: layers(noise(SKIN, 0.04), sprite([
 const QQ_SHIRT = { key: 'qq:shirt', paint: layers(noise(SHIRT, 0.06), centered(['..y..', '.yyy.', 'yyyyy', '.y.y.'], { y: '#ffe23a' }, -1)) };
 const QQ_SIDE = { key: 'qq:side', paint: layers(noise(SKIN, 0.04), sprite([
@@ -619,6 +638,7 @@ const VS = `
 const W = 1024, H = 640;
 const WHEEL = { key: 'wheel', paint: layers(noise('#1e1e22', 0.1), centered(['.ss.', 'sggs', 'sggs', '.ss.'], { s: '#5a5a60', g: '#d8dce2' })) };
 const WHITE = () => region('white', 2, 2, p => p.fill('#ffffff'));
+const X = toX(b.x), groundY = (b.ty - b.y) * PX + lift;
 const X = toX(d.x), Z = rowZ((d.fy - 112) / 96 - 0.5);
 const X = toX(pea.x), Y = heightIn(pea.row, pea.y), Z = rowZ(pea.row) + PEA_DZ;
 const X = toX(s.state === 'fly' ? s.x : s.x), groundY = (s.ty - s.y) * PX + lift;
@@ -673,6 +693,8 @@ const b = inst.pv.body;
 const b = inst.pv.body;
 const b = randi(10, a - 1);
 const b = randi(11, 99 - a);
+const b = world.qblocks[i];
+const b = world.qblocks[i];
 const base = [];
 const base = m === 'battle' ? CAMERA.battle : CAMERA.menu;
 const base = new Color(1, 1, 1);
@@ -699,6 +721,7 @@ const bodyFrac = def.hp > 0 ? (z.hp === undefined ? def.hp : z.hp) / def.hp : 1;
 const booms = [];
 const box = new Box3();
 const box = tiledBox(0.4, 0.3, 1.4, T.planksDark); box.position.set(-3.2, 1.05, wz); g.add(box);
+const bp = picker.blockAt && picker.blockAt(p);
 const btns = [
 const buf = this.ctx.createBuffer(1, n, this.ctx.sampleRate);
 const built = buildSpawns(lv, world.rng);
@@ -790,6 +813,7 @@ const cy = (k * 53.1 + t * (90 + (k % 5) * 25)) % H;
 const cyc = (t + ph) % 2.2;
 const d = 3 + (R() < 0.45 ? 1 : 0) + (R() < 0.2 ? 1 : 0);
 const d = Math.hypot(s.x - p.x, s.y - p.y);
+const d = Math.hypot(s.x - p.x, s.y - p.y);
 const d = Math.hypot(x - cx, y - cy);
 const d = Math.max(1, Math.round(size / 10));
 const d = PLANTS[hovered];
@@ -824,6 +848,7 @@ const dr = Math.exp(-p.drag * dt);
 const draw = Math.max(0, Math.min(1, 1 - (z.fireT || 0) / 1.4));
 const drawRng = mulberry32((SEED ^ DRAW_SEED_XOR) >>> 0);
 const drop = Math.max(0, 1 - age / 0.7);
+const dx = x - b.x, dy = y - b.y;
 const dx = x - cx, dy = y - cy, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
 const dx = x - s.x, dy = y - s.y;
 const e = world.enchant, q = e.question;
@@ -919,6 +944,7 @@ const g = new Group(); g.add(holder, b);
 const g = new Group(); g.add(holder, blob(0.7 * s)); g.position.set(x, 0, z);
 const g = new Group(); g.add(holder, blob(0.7)); g.position.set(x, 0, z);
 const g = new Group(); g.add(inst.root);
+const g = new Group(); g.add(inst.root);
 const g = new Group(); g.add(inst.root, blob(0.55));
 const g = new Group(); g.name = name;
 const g = new PlaneGeometry(w * P, h * P);
@@ -940,12 +966,14 @@ const gl = renderer.getContext();
 const glass = new Mesh(new BoxGeometry(0.04, 1.2, 1.2), M.window); glass.position.set(-3.35, 1.9, wz); g.add(glass);
 const glow = ctx.createRadialGradient(x + slotW / 2, y + slotH * 0.55, 4, x + slotW / 2, y + slotH * 0.55, 46);
 const go = t >= -1.4;
+const goodText = e.correct ? (e.plant ? '附魔成功！' : '+100 阳光！') : (e.plant ? '答错了，阳光不退哦' : '答错了，方块碎掉了');
 const gr = cv.g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
 const gridW = COLS * cw + (COLS - 1) * GAP_X;
 const ground = tiledPlane(80, 60, T.grass, { color: '#d8e8c8' });
 const group = new Group();
 const group = new Group();
 const h = Math.pow(k, 0.7);
+const h = haloMesh(haloTex, '#b478e8', 0.8, 1.35);
 const h = haloMesh(haloTex, ORE_HALO[s.ore] || '#ffd060', 0.7, 1.1);
 const h = hitHotspot(ui, p);
 const h = inst.pv.head;
@@ -1002,6 +1030,7 @@ const inst = instantiate(sunTpl(s));
 const inst = instantiate(template('mower', 'mower'));
 const inst = instantiate(template('plant', p.type));
 const inst = instantiate(template('plant', type), { ghost: true });
+const inst = instantiate(template('qblock', 'q'));
 const inst = instantiate(template('zombie', ZOMBIE_MODELS[z.type] ? z.type : 'normal'));
 const inst = instantiate(template('zombie', type));
 const inst = instantiate(template(kind === 'head' ? 'zombie' : 'plant', type));
@@ -1060,6 +1089,7 @@ const len = Math.max(0.05, X - v.startX);
 const lg = ctx.createLinearGradient(0, ly - 4, 0, ly + 30);
 const lg = ctx.createLinearGradient(sx, 0, sx + 24, 0);
 const lift = 0.35;
+const lift = 0.4;
 const lift = hover ? -6 : 0;
 const lim = 8.5 + 4 * Math.pow(Math.abs(Math.cos(a * 5)), 0.6);
 const lines = [
@@ -1140,6 +1170,7 @@ const on = armed ? (Math.sin(t * 12) > 0 ? 1 : 0.15) : (Math.sin(t * 2) > 0.7 ? 
 const open = mid < 2 - y * 0.08 + 1 && y < h - 2;
 const opts = [answer];
 const out = [];
+const out = [];
 const out = doc.createElement('canvas');
 const p = m[1].split(',').map(x => parseFloat(x));
 const p = parts[i];
@@ -1174,7 +1205,7 @@ const ph = p.phase || 0;
 const ph = p.phase || 0;
 const ph = p.phase || 0;
 const picker = createPicker(view);
-const picker = view3d ? { cellAt: view3d.cellAt, sunAt: view3d.sunAt } : logicalPicker;
+const picker = view3d ? { cellAt: view3d.cellAt, sunAt: view3d.sunAt, blockAt: view3d.blockAt } : logicalPicker;
 const pitch = rows > 1 ? (238 - ph) / (rows - 1) : 0;
 const pivots = { root };
 const plant = view.raycastPlant(ray);
@@ -1222,6 +1253,7 @@ const py = p.fy - 52;
 const q = world.quiz;
 const q = world.quiz;
 const q = world.quiz;
+const qblockViews = new Map();
 const qs = [];
 const r = Math.min(w, h) * 0.38;
 const r = R();
@@ -1278,6 +1310,7 @@ const s = ctx.createLinearGradient(0, BANK_Y, 0, BANK_Y + BANK_H);
 const s = hex(T_SILVER), k = hex(c);
 const s = hex(T_SILVER), r = hex(T_RED), pu = hex(T_PURPLE);
 const s = o.s === undefined ? [1, 1, 1] : (typeof o.s === 'number' ? [o.s, o.s, o.s] : o.s);
+const s = screenOf(pos.x, pos.y, pos.z);
 const s = screenOf(pos.x, pos.y, pos.z);
 const s = wantScale();
 const s = world.slots[i];
@@ -1373,6 +1406,7 @@ const trees = [[-0.5, -3.2, 4], [2.5, -4.4, 5], [5.5, -3.4, 4], [8.5, -4.2, 5], 
 const tx = x + Math.round(pw2) + 6;
 const txt = go ? '开始！' : '准备……';
 const tyLo = deep ? LY + (ROWS - 3) * CH + 20 : LY + 60;
+const tyZ = (b.ty - 112) / 96 * ROW_D;
 const tyZ = (s.ty - 112) / 96 * ROW_D;
 const type = PLANT_ORDER[i];
 const type = isMissile ? 'missile' : 'bullet';
@@ -1411,6 +1445,7 @@ const want = fade < 1;
 const want = preferredDPR(windowLike);
 const want = { pos: new Vector3(), target: new Vector3() };
 const was = scale;
+const wasEnchant = !!e.plant;
 const when = Math.max(0, (m[0]-curBeat)*MUSIC_BEAT);
 const wob = env.hurt || 0;
 const won = world.state === 'won';
@@ -1434,7 +1469,7 @@ const y = 12, h = 30;
 const y = BANK_Y + 2;
 const y = Math.max(0.03, heightIn(meta.row, p.y));
 const y = cy + Math.round(Math.sin(t * 2.4 + i * 0.7) * size * 0.05 / scale) * scale;
-const y = py + 60 + i * 21;
+const y = py + 60 + i * 20;
 const z = world.zombies[i];
 const z0 = -2.2, z1 = LAWN_D + 1.6, zl = z1 - z0, zc = (z0 + z1) / 2;
 const z0 = -6, z1 = LAWN_D + 4, zl = z1 - z0, zc = (z0 + z1) / 2;
@@ -1764,6 +1799,7 @@ drawText('消灭僵尸 ' + world.killed + ' 只', W / 2 - 120, py + 92, 20, '#ff
 drawText('点击「继续」或按 P 键继续游戏', W / 2, H / 2 + 38, 18, '#e0f0e4', 'rgba(0,0,0,0.6)', 4, 'center', '800');
 drawText('答对一题，初始阳光 ×2', W / 2, py + 50, 15, '#d8f0c8', null, 0, 'center', '800');
 drawText('答对了！阳光 ×2', 0, 0, 46, '#c8ff6a', '#0f3a06', 9, 'center', '900');
+drawText('答对这题，立刻 +100 阳光！（答错机会就没了）', W / 2, py + 52, 15, '#ffe8c8', null, 0, 'center', '800');
 drawText('答错了，开战！', 0, 0, 46, '#ffb0a0', '#4a0604', 9, 'center', '900');
 drawText('通关上一关解锁', x + cardW / 2, y + 126, 13, '#d8d0b8', null, 0, 'center', '700');
 drawText('铲子', sx + 32, sy + 62, 11, active ? '#3a2004' : '#fff8e0', null, 0, 'center', '900');
@@ -1787,7 +1823,7 @@ drawText(d.name + '：' + d.desc + ' 冷却 ' + d.cool + ' 秒', 60 + gridW / 2,
 drawText(def.life + 's', x + cw - 19, y + ch - 12, 10.5, '#ffffff', null, 0, 'center', '900');
 drawText(def.name, x + CARD_W / 2, y + 9, 10.5, '#3a2004', null, 0, 'center', '900');
 drawText(def.name, x + cw / 2, y + 11, 12, '#fff8e0', 'rgba(0,0,0,0.65)', 3, 'center', '900');
-drawText(e.correct ? '附魔成功！' : '答错了，阳光不退哦', W / 2, py + ph - 28, 20,
+drawText(goodText, W / 2, py + ph - 28, 20,
 drawText(lastLv ? '你通关了全部 ' + LEVELS.length + ' 个关卡，草坪安全了！' : '新的关卡已解锁！', W / 2, py + 140, 18, '#c8ff8a', 'rgba(0,0,0,0.5)', 3, 'center', '900');
 drawText(lines[i][0], px + 50, y + 1, 16, '#ffffff', null, 0, 'center', '700');
 drawText(lines[i][1], px + 74, y + 1, 15.5, '#eaf6e4', 'rgba(0,0,0,0.35)', 2, 'left', '700');
@@ -1819,6 +1855,7 @@ else if(hover && afford) ctx.translate(0, -2);
 else if(i === q.idx){ g.addColorStop(0, '#fff8d8'); g.addColorStop(1, '#ffb020'); }
 else if(key==='m' || key==='M'){ audio.musicOn = !audio.musicOn; }
 else if(key==='p' || key==='P'){ togglePause(world); }
+else if(kind === 'qblock') qblockBuild(rig);
 else if(kind === 'sun') (ORE_BUILDS[type] || sunBuild)(rig);
 else if(lv.night){ bg.addColorStop(0, '#2a3a78'); bg.addColorStop(1, '#141c40'); }
 else if(roll < 0.5){ ore = 'iron'; value = 50; }
@@ -1896,6 +1933,7 @@ float h = vDir.y;
 float rimD = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
 float s = max(dot(normalize(vDir), sunDir), 0.0);
 for(const [a, f, c] of [['armF', 'foreF', T_RED], ['armB', 'foreB', T_PURPLE]]){
+for(const [b, v] of qblockViews) out.push({ block: b, pos: v.pos });
 for(const [disc, size] of [[sunDisc, 16], [moon, 11]]){
 for(const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ctx.drawImage(bmEdge, x + dx * scale, y + dy * scale, w, h);
 for(const [e, v] of map){
@@ -1982,6 +2020,7 @@ for(const z of world.zombies){
 for(const z of world.zombies){
 for(const z2 of world.zombies){
 for(const z2 of world.zombies){
+for(const { block, pos } of view.qblockAnchors()){
 for(const { sun, pos } of view.sunAnchors()){
 for(let bar=0; bar<8; bar++){
 for(let c=0;c<COLS;c++){
@@ -2028,6 +2067,7 @@ for(let i = 0; i < pool.length; i++){
 for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
 for(let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * (u1 - u0), v0 + uv.getY(i) * (v1 - v0));
 for(let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w * DENS, uv.getY(i) * d * DENS);
+for(let i = 0; i < w; i++){ p.px(i, 0, '#7a52b0'); p.px(i, h - 1, '#3a2260'); p.px(0, i, '#7a52b0'); p.px(w - 1, i, '#3a2260'); }
 for(let i = 0; i < w; i++){ p.px(i, 0, '#f4f8fa'); p.px(i, h - 1, '#f4f8fa'); p.px(0, i, '#f4f8fa'); p.px(w - 1, i, '#f4f8fa'); }
 for(let i = 0; i < w; i++){ p.px(i, 0, '#ffb020'); p.px(i, h - 1, '#ffb020'); p.px(0, i, '#ffb020'); p.px(w - 1, i, '#ffb020'); }
 for(let i = 3; i < 7; i++) p.px(i, i - 1, '#ffffff');
@@ -2036,6 +2076,8 @@ for(let i = afterglows.length - 1; i >= 0; i--){
 for(let i = booms.length - 1; i >= 0; i--){
 for(let i = debris.length - 1; i >= 0; i--){
 for(let i = parts.length - 1; i >= 0; i--){
+for(let i = world.qblocks.length - 1; i >= 0; i--){
+for(let i = world.qblocks.length - 1; i >= 0; i--){
 for(let i=0;i<30;i++){
 for(let i=0;i<38;i++){
 for(let i=0;i<46;i++){
@@ -2152,6 +2194,7 @@ function bevel(x, y, w, h, light, dark, t = 2){
 function bindCanvas(canvas, dpr = preferredDPR()){
 function bindInput({ canvas, document, window, world, ui, onPress, onKey, picker = logicalPicker }){
 function blob(size){
+function blockAt(p){
 function bomberPose(inst, z, t, env){
 function bomberTarget(world, z){
 function boxGeometry(size, faces){
@@ -2198,7 +2241,8 @@ function cloth(c, id){ return { key: 'zcloth:' + id, paint: layers(noise(c, 0.1)
 function cobble(color = '#8a8a8a'){
 function coffeeAnimate(inst, p, t){ inst.pv.bean.rotation.z = Math.sin(t * 3) * 0.08; }
 function coffeeBuild(rig){
-function collectSun(world, x, y){
+function collectQBlock(world, x, y){
+function collectSun(world, x, y){ if(world.state !== 'play') return { ok:false, reason:'wrong-state' };
 function crackPlate(id, seed){
 function createCloud(max, additive){
 function createEnvironment(){
@@ -2274,6 +2318,7 @@ function isNight(world){ return !!(LEVELS[world.level] && LEVELS[world.level].ni
 function killDecal(v){ battle.remove(v.m); v.m.material.dispose(); }
 function killPea(v){
 function killPlant(v, p){
+function killQBlock(v){ battle.remove(v.g); v.inst.mats.dispose(); }
 function killSun(v){ battle.remove(v.g); v.inst.mats.dispose(); }
 function killZombie(v){ battle.remove(v.g); v.inst.mats.dispose(); }
 function layers(...fns){
@@ -2290,6 +2335,7 @@ function makeMower(){
 function makePea(pea){
 function makePixels(cg, w, h){
 function makePlant(p){
+function makeQBlock(b){
 function makeQuestion(rng = Math.random, level = 0){
 function makeQuiz(rng = Math.random, level = 0){
 function makeRadial(stops, size = 128){
@@ -2325,6 +2371,8 @@ function pressCell(world, ui, row, col){
 function pulse(k){ return k * k * (3 - 2 * k); }
 function pulse(k){ return k * k * (3 - 2 * k); }
 function push(pv, key, g){
+function qblockAnchors(){
+function qblockBuild(rig){
 function qiuqiuAnimate(inst, p, t, env){
 function qiuqiuBuild(rig){
 function ramp(top, bottom, amp = 0.07){
@@ -2375,6 +2423,7 @@ function shuffle(arr, rng = Math.random){
 function sideEye(base, id, atFront = true){
 function smooth(k){ k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }
 function sparkle(x, y, r, a){
+function spawnQBlock(world, x, ty){
 function spawnSun(world, x, y, ty, fromSky, value, ore){
 function spawnZombie(world, type){
 function spots(color, n, size = 1, area = null){
@@ -2387,6 +2436,7 @@ function stepMowers(world, dt){
 function stepPlants(world, dt){
 function stepProgress(world, dt){
 function stepProjectiles(world, dt){
+function stepQBlocks(world, dt){
 function stepSpawns(world, dt){
 function stepSuns(world, dt){
 function stepVisual(world, dt){
@@ -2430,6 +2480,7 @@ function updateMower(v, m, t, dt){
 function updatePea(v, pea, t, dt){
 function updatePlant(v, p, t, dt, night, flags){
 function updatePlay(world, dt){
+function updateQBlock(v, b, t){
 function updateQuiz(world, dt){
 function updateSun(v, s, t){
 function updateZombie(v, z, t, dt){
@@ -2462,6 +2513,7 @@ g.add(bakeStatic(rig.finish()));
 g.add(bakeStatic(rig.finish()));
 g.add(core, glow);
 g.add(core, ring);
+g.add(h);
 g.add(h);
 g.add(im);
 g.add(lawn);
@@ -2532,7 +2584,7 @@ grass: tex('t:grass', GRASS_TOP), planks: tex('t:planks', planks('#b8945a')), pl
 gravel: tex('t:gravel', GRAVEL), log: tex('t:log', bark('#6a4a2a')), glass: tex('t:glass', GLASS), doorTex: tex('t:door', DOOR, 16),
 gray: { top: '#bdbdbd', mid: '#8b8b8b', bot: '#6a6a6a', lip: '#373737', ink: '#1e1e1e' },
 green: { top: '#8fe05a', mid: '#4cae2a', bot: '#2e7a18', lip: '#1a4a0c', ink: '#0e2a06' },
-grid:null, plants:[], zombies:[], peas:[], suns:[], mowers:[],
+grid:null, plants:[], zombies:[], peas:[], suns:[], mowers:[], qblocks:[],
 groan(){
 ground.position.set(COLS / 2, -0.52, LAWN_D / 2 - 8);
 group.add(buildBackyard());
@@ -2549,6 +2601,7 @@ group.add(normal.points, add.points);
 group.remove(b.g);
 h.position.x += Math.sin(t * 1.6 + ph) * 0.02;
 h.position.y += Math.sin(t * 2.2 + ph) * 0.012;
+h.position.z = -0.05;
 h.position.z = -0.05;
 h.rotation.z += Math.sin(t * 1.6 + ph) * 0.1;
 halo.addColorStop(0, 'rgba(255,230,120,0.75)'); halo.addColorStop(1, 'rgba(255,200,60,0)');
@@ -2681,9 +2734,14 @@ if(alive){
 if(archerTarget(world, z)){
 if(asleep){
 if(b > this.lastBeat && b <= ahead){
+if(b.life <= 0) world.qblocks.splice(i, 1);
+if(b.state === 'fall'){
+if(b.state === 'idle' && b.life < 2.5) alpha = Math.max(0, b.life / 2.5);
+if(b.y >= b.ty){ b.y = b.ty; b.state = 'idle'; b.t = 0; }
 if(beam){
 if(beforeFrame) beforeFrame();
 if(bomberTarget(world, z)){
+if(bp && collectQBlock(world, bp.x, bp.y).ok) return;
 if(c) p.px(ox + x, oy + y, c);
 if(c) return c;
 if(c.kind === 'plant') PLANT_MODELS[c.type].animate(c.inst, fakePlant(c.type, t, c.ph), t, e);
@@ -2700,6 +2758,7 @@ if(correct){
 if(d < 0) d = answer + randi(1, 9);
 if(d < 1) return false;
 if(d < 250){ acc += d; n++; }
+if(d < BLOCK_PICK_RADIUS && d < bestD){ bestD = d; best = block; }
 if(d < SUN_PICK_RADIUS && d < bestD){ bestD = d; best = sun; }
 if(d > 0 && !opts.includes(d)) opts.push(d);
 if(d > 0.92) discard;
@@ -2711,6 +2770,7 @@ if(def.life){
 if(done){ g.addColorStop(0, '#f8ffd0'); g.addColorStop(1, '#4cc22a'); }
 if(dx === 0 && dz === 0 && dy < 0) continue;
 if(dx*dx + dy*dy < 36*36){
+if(dx*dx + dy*dy < 40*40){
 if(dy === 1 && Math.abs(dx) + Math.abs(dz) > 1) continue;
 if(e.announce){
 if(e.armLost && !v.armWas && z.state !== 'dying'){
@@ -2720,6 +2780,8 @@ if(e.feedback <= 0){
 if(e.feedback > 0){
 if(e.feedback > 0){
 if(e.feedback > 0){
+if(e.plant){
+if(e.plant){
 if(env.ash){
 if(env.ash){
 if(f1 && f1!==f0) o.frequency.exponentialRampToValueAtTime(Math.max(f1,20), t0+dur);
@@ -2740,6 +2802,7 @@ if(ghost){
 if(ghostShown && ghostShown !== gshow) ghostFor(ghostShown).holder.visible = false;
 if(gshow){
 if(h){ dispatch(h.action); return; }
+if(haloTex){
 if(haloTex){
 if(has && p.fireT <= 0 && t > 0){
 if(has && p.fireT <= 0 && t > 0){
@@ -2981,6 +3044,7 @@ if(v.flash > 0) v.flash = Math.max(0, v.flash - dt*1.4);
 if(v.fxT <= 0 && z.state !== 'dying'){
 if(v.fxT <= 0){
 if(v.g.children[1]) v.g.children[1].material.opacity = alpha;
+if(v.g.children[1]) v.g.children[1].material.opacity = alpha;
 if(v.groanTimer <= 0){ v.groanTimer = rand(world.fxRng,4,9); world.ports.sound('groan'); }
 if(v.hurtT <= 0) fx.emit('dust', v.g.position.x + 0.1, 0.4, v.g.position.z, 2, { spMin: 0.5, spMax: 1.2, g: 5, sizeMin: 0.03, sizeMax: 0.05, colors: [[0.4, 0.7, 0.2]], additive: false });
 if(v.seen !== frameId){ kill(v, e); map.delete(e); }
@@ -2990,9 +3054,11 @@ if(v.waveText){
 if(v.waveText.t > 2.6) v.waveText = null;
 if(view.mode !== 'battle') return null;
 if(view.mode !== 'battle') return null;
+if(view.mode !== 'battle') return null;
 if(view3d) setIconSource(view3d.icon);
 if(want === DPR) return false;
 if(was) resize();
+if(wasEnchant) world.enchantCool = ENCHANT.COOL;
 if(won){
 if(won){
 if(world.enchant){
@@ -3004,6 +3070,7 @@ if(world.lastRows.length>3) world.lastRows.length = 3;
 if(world.lastRows.length>=2 && world.lastRows[0]===row && world.lastRows[1]===row){
 if(world.level + 2 > world.unlocked){ world.unlocked = clamp(world.level+2, 1, LEVELS.length); world.ports.saveProgress(world.unlocked); }
 if(world.paused || world.enchant) return { ok:false, reason:'busy' };
+if(world.paused) return { ok:false, reason:'paused' };
 if(world.paused) return { ok:false, reason:'paused' };
 if(world.paused) return { ok:false, reason:'paused' };
 if(world.paused) return { ok:false, reason:'paused' };
@@ -3153,6 +3220,8 @@ let DPR = 1;
 let a = 1;
 let acc = 0, n = 0, lastNow = 0;
 let alpha = 1, scale = 1;
+let alpha = 1;
+let best = null, bestD = Infinity;
 let best = null, bestD = Infinity;
 let best = null, bestD = Infinity;
 let best = null;
@@ -3516,6 +3585,7 @@ q.correct = true;
 q.energy *= 2;
 q.feedback -= dt;
 q.feedback = 0.9;
+qblockIdx:0,
 qiuqiu: { build: qiuqiuBuild, animate: qiuqiuAnimate },
 qiuqiu: { name:'球球', cost:150, hp:900, cool:20, desc:'5岁的小男孩，加特林火力全开' },
 quiz:null,
@@ -3599,6 +3669,7 @@ return arr;
 return bakeStatic(rig.finish());
 return bakeStatic(rig.finish());
 return best ? { x: best.x, y: best.y } : null;
+return best ? { x: best.x, y: best.y } : null;
 return best;
 return best;
 return best;
@@ -3636,6 +3707,7 @@ return null;
 return out;
 return out;
 return out;
+return out;
 return pixelOK;
 return pointInRect(ui, x, y, w, h);
 return pts;
@@ -3667,7 +3739,7 @@ return {
 return {
 return {
 return { c, g };
-return { cellAt, sunAt, screenOf };
+return { cellAt, sunAt, blockAt, screenOf };
 return { dispatch, handlePress, handleKey, start };
 return { events:ev, total:n };
 return { g, beam: true, startX: toX(pea.x), core, glow };
@@ -3675,6 +3747,7 @@ return { g, fxT: 0 };
 return { g, holder, inst, last: (z.hp || 0) + (z.acc || 0), hitT: 0, accWas: true, armWas: false, dying: false, ash: false, fxT: 0 };
 return { g, holder, inst, lastHp: p.hp, hurtT: 0, sleepT: 0, type: p.type };
 return { g, inst };
+return { g, inst, pos: new Vector3() };
 return { g, inst, pos: new Vector3() };
 return { group, emit, explosion, addDebris, beamAfterglow, light, update, clear, rand: R, clouds: { normal, add } };
 return { group, pool, setTheme, update, setDetail, sun, hemi, textures: T, get night(){ return night; } };
@@ -3689,11 +3762,13 @@ return { key: 'ztorso:' + type, paint: (p, w, h, R) => {
 return { m };
 return { ok:false, reason:'cooling' };
 return { ok:false, reason:'cooling' };
+return { ok:false, reason:'no-block' };
 return { ok:false, reason:'no-selection' };
 return { ok:false, reason:'no-sun' };
 return { ok:false, reason:'not-enough-sun' };
 return { ok:false, reason:'not-enough-sun' };
 return { ok:false, reason:'team-full' };
+return { ok:true };
 return { ok:true };
 return { ok:true };
 return { ok:true };
@@ -3712,7 +3787,7 @@ return { ok:true, kind:'coffee', def };
 return { ok:true, kind:'plant', def };
 return { ok:true, paused:world.paused };
 return { root, pv, mats: set, state: {} };
-return { scene, camera, env, fx, update: updateAll, sunAnchors, raycastPlant, get mode(){ return mode; } };
+return { scene, camera, env, fx, update: updateAll, sunAnchors, qblockAnchors, raycastPlant, get mode(){ return mode; } };
 return { sun, moon };
 return { text, answer, options: opts };
 return { type, phase: ph, recoil: cyc < 0.5 ? 1 - cyc / 0.5 : 0, flash: cyc < 0.09 ? 0.09 - cyc : 0, hp: 1, maxHp: 1,
@@ -3727,6 +3802,7 @@ return;
 return;
 ribbon(W / 2, 182, 330, 34, '方块世界 · 3D 画面 · 离线可玩', { color: 'orange', size: 17 });
 ribbon(W / 2, 64, 300, 42, '选 择 你 的 植 物', { color: 'green', size: 23 });
+ribbon(W / 2, py + 4, 220, 40, '答题方块', { color: 'orange', size: 21 });
 ribbon(W / 2, py + 4, 220, 40, '附 魔 台', { color: 'purple', size: 21 });
 ribbon(W / 2, py + 4, 250, 42, '战 前 热 身', { color: 'orange', size: 22 });
 ribbon(W / 2, py + 8, 240, 40, '操 作 说 明', { color: 'green', size: 22 });
@@ -3747,6 +3823,7 @@ rig.box('crack2', 't', [0.4, 17, 14], [6.9, 8.5, 0], { front: crackPlate('c'), b
 rig.box('crack2', 't', [13, 17, 0.4], [0, 8.5, 7.3], { near: crackPlate('d'), far: crackPlate('d'), sides: 'clear', top: 'clear', bottom: 'clear' });
 rig.box('cube', 'e', [10, 10, 10], [0, 0, 0], SUN_FACE);
 rig.box('cube', 'm', [10, 10, 10], [0, 0, 0], { all: face });
+rig.box('cube', 'm', [12, 12, 12], [0, 0, 0], { all: QBLOCK_FACE });
 rig.box('eyes', 't', [0.4, 2, o.stemW], [fx, ey - 2.2, 0], { front: { key: 'smile:' + o.id, paint: (p, w) => { p.clear(); sprite(['k...k', '.kkk.'], { k: '#6a3a10' }, Math.floor((w - 5) / 2), 0)(p); } }, back: 'clear', sides: 'clear', top: 'clear', bottom: 'clear' });
 rig.box('eyes', 't', [0.4, 3, o.stemW], [fx, ey, 0], { front: { key: 'eyes:' + o.id, paint: (p, w, h) => { p.clear(); sprite(['wk.kw', 'kk.kk'], { w: '#ffffff', k: '#141414' }, Math.floor((w - 5) / 2), 0)(p); } }, back: 'clear', sides: 'clear', top: 'clear', bottom: 'clear' });
 rig.box('f1', 'e', [1.5, 1.5, 1.5], [-3, 13, 2], null, { tint: '#ffb030' });
@@ -3822,6 +3899,7 @@ rig.pivot('c2', 'root', [5, 4.5, -2]);
 rig.pivot('cap', 'root', [0, o.stemH, 0]);
 rig.pivot('cape', 'body', [-2.5, 7, 0]);
 rig.pivot('crack1', 'body'); rig.pivot('crack2', 'body');
+rig.pivot('cube', 'root');
 rig.pivot('cube', 'root');
 rig.pivot('cube', 'root');
 rig.pivot('eyes', 'root'); rig.pivot('lids', 'root');
@@ -4027,6 +4105,7 @@ sound: name => SFX[name](),
 sp.set(X, Y, Z).project(view.camera);
 sparkle(W / 2 + Math.sin(i * 2.3) * 330, 70 + Math.cos(i * 1.7) * 40, 9 * Math.sin(k * Math.PI), Math.sin(k * Math.PI));
 sparkle(px + 40 + i * 120, py + 20 + (i % 2) * 30, 10 * Math.sin(k * Math.PI), Math.sin(k * Math.PI));
+spawnQBlock(world, rand(world.rng, LX + 40, LX + COLS * CW - 40), rand(world.rng, LY + 60, LY + ROWS * CH - 40));
 spawnSun(world, p.cx + rand(world.rng,-14,14), p.fy - (small ? 46 : 88), p.fy-30, false, small ? 25 : 50);
 spawnSun(world, rand(world.rng, LX+30, LX+COLS*CW-30), -30, rand(world.rng, tyLo, LY+ROWS*CH-40), true, value, ore);
 spawnZombie(world, e.type);
@@ -4057,6 +4136,7 @@ stepMowers(world, dt);
 stepPlants(world, dt);
 stepProgress(world, dt);
 stepProjectiles(world, dt);
+stepQBlocks(world, dt);
 stepSpawns(world, dt);
 stepSuns(world, dt);
 stepVisual(world, dt);
@@ -4099,6 +4179,7 @@ syncCursor();
 syncList(world.mowers, mowerViews, makeMower, (v, mw) => updateMower(v, mw, t, fdt), (v) => battle.remove(v.g));
 syncList(world.peas, peaViews, makePea, (v, p) => updatePea(v, p, t, fdt), killPea);
 syncList(world.plants, plantViews, makePlant, (v, p) => updatePlant(v, p, t, fdt, night, frameFlags), killPlant);
+syncList(world.qblocks, qblockViews, makeQBlock, (v, b) => updateQBlock(v, b, t), killQBlock);
 syncList(world.visual.decals, decalViews, makeDecal, updateDecal, killDecal);
 syncList(world.zombies, zombieViews, makeZombie, (v, z) => updateZombie(v, z, t, fdt), killZombie);
 t += rand(12,21) * (1 - 0.38*progress);
@@ -4205,12 +4286,15 @@ v.fxT = 0.03;
 v.fxT = 0.12;
 v.g.children[1].visible = !(e.fade !== undefined && e.fade < 0.6);
 v.g.position.copy(v.pos);
+v.g.position.copy(v.pos);
 v.g.position.set(X, 0, Z);
 v.g.position.set(X, Y, Z);
 v.g.position.set(toX(m.x) + 0.15, 0, rowZ(m.row));
 v.g.position.set(toX(p.cx), 0, rowZ(p.row));
 v.g.position.set(v.startX + len / 2, Y, Z);
 v.g.quaternion.copy(camera.quaternion);
+v.g.quaternion.copy(camera.quaternion);
+v.g.scale.setScalar(1.15 + Math.sin(t * 5) * 0.04);
 v.g.scale.setScalar(scale * pulse);
 v.g.visible = m.state !== 'gone';
 v.glow.scale.set(len, 0.13 * fl, 0.13 * fl);
@@ -4224,10 +4308,12 @@ v.hurtT -= dt;
 v.hurtT = 0.3;
 v.inst.mats.set(0, null, 1);
 v.inst.mats.set(0, null, alpha);
+v.inst.mats.set(0, null, alpha);
 v.inst.mats.set(flash, e.tint || null, e.fade === undefined ? 1 : e.fade);
 v.inst.mats.set(flash, tint, 1);
 v.inst.pv.body.position.y = run ? Math.abs(Math.sin(t * 40)) * 0.02 : 0;
 v.inst.pv.body.rotation.z = run ? Math.sin(t * 33) * 0.03 : 0;
+v.inst.root.rotation.set(0.35, t * 1.1, 0.2);
 v.inst.root.rotation.set(0.45, t * 1.4, 0.25);
 v.last = health;
 v.lastHp = p.hp;
@@ -4236,6 +4322,7 @@ v.parts.push({ x:p.cx+rand(world.fxRng,-16,16), y:p.fy-rand(world.fxRng,6,84),
 v.parts.push({ x:pea.x-8, y:pea.y+rand(world.fxRng,-3,3), vx:rand(world.fxRng,-30,-10), vy:rand(world.fxRng,-25,5), g:-60, life:rand(world.fxRng,0.15,0.3), max:0.3, size:rand(world.fxRng,2,4), color:'#ffb347' });
 v.parts.push({ x:z.x+rand(world.fxRng,-6,10), y:LY+(z.row+1)*CH-6, vx:rand(world.fxRng,-14,6), vy:rand(world.fxRng,-22,-8), g:30, life:rand(world.fxRng,0.3,0.55), max:0.55, size:rand(world.fxRng,2,4), color:'rgba(150,140,110,0.4)' });
 v.pos.lerp(flyTarget, k);
+v.pos.set(X, Math.max(lift, groundY), Math.max(-0.5, Math.min(LAWN_D + 0.5, tyZ)));
 v.pos.set(X, Math.max(lift, groundY), Math.max(-0.5, Math.min(LAWN_D + 0.5, tyZ)));
 v.seen = frameId;
 v.shake = Math.max(v.shake, 0.22);
@@ -4285,6 +4372,7 @@ while(opts.length < 4 && guard++ < 200){
 while(opts.length < 4){
 while(qi < QUALITY.length - 1 && QUALITY[qi] > Math.max(1, DPR)) qi++;
 while(recentBooms.length && recentBooms[0].age > 0.25) recentBooms.shift();
+while(t >= QBLOCK_FIRST + world.qblockIdx * QBLOCK_EVERY){
 while(world.evIdx < world.events.length && world.events[world.evIdx].t <= t){
 while(x < w){
 while(y < h){
@@ -4296,7 +4384,7 @@ wine: { fill: ['rgba(80,28,34,0.95)', 'rgba(40,10,14,0.96)'], light: 'rgba(240,1
 world.enchant = null;
 world.enchant = null; world.enchantCool = 0;
 world.enchant = { plant, question: makeQuestion(world.rng, world.level), feedback: 0, correct: null };
-world.enchantCool = ENCHANT.COOL;
+world.enchant = { plant: null, block: b, question: makeQuestion(world.rng, world.level), feedback: 0, correct: null };
 world.evIdx = 0; world.killed = 0;
 world.events = built.events; world.total = built.total;
 world.grid = Array.from({length:ROWS}, ()=>Array(COLS).fill(null));
@@ -4310,6 +4398,7 @@ world.mowers = Array.from({length:ROWS}, (_,r)=>({row:r, x:LX-52, state:'idle'})
 world.paused = !world.paused;
 world.paused = false;
 world.paused = false;
+world.paused = true;
 world.paused = true;
 world.peas.push({ x:p.cx+12, y:py+6, row:p.row, type:kind, dmg, vx:340, prevX:p.cx+12 });
 world.peas.push({ x:p.cx+14, y:py, row:p.row, type:'spore', dmg:20 * (p.enchantT > 0 ? 2 : 1), vx:300, prevX:p.cx+14 });
@@ -4364,9 +4453,15 @@ world.ports.sound('select');
 world.ports.sound('select');
 world.ports.sound('select');
 world.ports.sound('select');
+world.ports.sound('select');
 world.ports.sound('shoot');
 world.ports.sound('sun');
+world.ports.sound('sun');
 world.ports.sound('win');
+world.qblockIdx++;
+world.qblocks = []; world.qblockIdx = 0;
+world.qblocks.push({ x, y: -40, ty, state: 'fall', t: 0, life: 14 });
+world.qblocks.splice(i, 1);
 world.quiz = { idx: 0, energy: 50, questions: makeQuiz(world.rng, world.level), feedback: 0, correct: true };
 world.seenTypes = new Set();
 world.skyTimer -= dt;
@@ -4385,9 +4480,11 @@ world.state = 'won';
 world.sun -= ENCHANT.COST;
 world.sun -= def.cost;
 world.sun -= def.cost;
+world.sun = Math.min(9990, world.sun + 100);
 world.sun = Math.min(9990, world.sun + s.value);
 world.sun = startSun; world.sunFlash = 0;
 world.sunFlash = 0.35;
+world.sunFlash = 0.5;
 world.sunFlash = 0.5;
 world.sunFlash = 0.5;
 world.sunFlash = 0.5;
@@ -5088,6 +5185,23 @@ z.x = z.toX; z.state = 'walk'; z.poleLost = true;
 }
 }
 }
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
 } catch(e){
 } catch(e){ pixelOK = false; }
 } catch(e){ return 'high'; }
@@ -5095,6 +5209,7 @@ z.x = z.toX; z.state = 'walk'; z.poleLost = true;
 } else if(!afford){
 } else if(!archerTarget(world, z)){
 } else if(!bomberTarget(world, z)){
+} else if(b.state === 'idle'){
 } else if(check.reason === 'cooling' || check.reason === 'occupied' || check.reason === 'invalid-target'){
 } else if(hover){
 } else if(isNight){
@@ -5110,6 +5225,8 @@ z.x = z.toX; z.state = 'walk'; z.poleLost = true;
 } else if(z.state==='vault'){
 } else if(z.type === 'archer'){
 } else if(z.type === 'blinker'){
+} else {
+} else {
 } else {
 } else {
 } else {
@@ -5163,6 +5280,7 @@ z.x = z.toX; z.state = 'walk'; z.poleLost = true;
 } };
 } };
 } }; }
+}) };
 }) };
 }) };
 }) };

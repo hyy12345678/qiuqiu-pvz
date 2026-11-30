@@ -50,6 +50,12 @@ export function spawnSun(world, x, y, ty, fromSky, value, ore){
     spd: ore === 'gem' ? 200 : (fromSky ? 130 : 105) });
 }
 
+// E37：答题方块。战中间歇题的载体：落下 → 停留 14 秒 → 消失；
+// 点中它由 collectQBlock 开题。夜战照样掉——夜关没有天降收入，方块是技能收入。
+export function spawnQBlock(world, x, ty){
+  world.qblocks.push({ x, y: -40, ty, state: 'fall', t: 0, life: 14 });
+}
+
 export function explode(world, x, row, big){
   world.visual.shake = Math.max(world.visual.shake, big?0.55:0.4);
   world.visual.flash = big ? 0.3 : 0.2;

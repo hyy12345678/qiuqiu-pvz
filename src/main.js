@@ -32,7 +32,7 @@ bindCanvas(cv);
 // 3D 视图：WebGL 不可用时为 null，界面层照常工作并显示提示
 const view3d = createView3D({ document });
 if(view3d) setIconSource(view3d.icon);
-const picker = view3d ? { cellAt: view3d.cellAt, sunAt: view3d.sunAt } : logicalPicker;
+const picker = view3d ? { cellAt: view3d.cellAt, sunAt: view3d.sunAt, blockAt: view3d.blockAt } : logicalPicker;   // E37：方块拾取
 const frameState = { t: 0, rng: drawRng, musicOn: SFX.musicOn, view3d, now: 0 };
 const game = createGame({
   world: G, ui: UI, frameState, audio: SFX, render,

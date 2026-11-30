@@ -19,6 +19,7 @@ export const logicalPicker = {
     return (c>=0 && c<COLS && r>=0 && r<ROWS) ? { row:r, col:c } : null;
   },
   sunAt(p){ return p; },
+  blockAt(p){ return p; },   // E37：与 sunAt 同构——距离判定在核心层 collectQBlock
 };
 export function setPointer(ui, p, state, picker = logicalPicker){
   ui.mouse = p;

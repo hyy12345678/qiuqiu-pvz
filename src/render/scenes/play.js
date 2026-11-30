@@ -60,8 +60,14 @@ export function renderPlay(t, world, ui, musicOn){
     const e = world.enchant, q = e.question;
     const pw = 560, ph = 350, px = W / 2 - pw / 2, py = H / 2 - ph / 2 + 6;
     panel(px, py, pw, ph, {});
-    ribbon(W / 2, py + 4, 220, 40, '附 魔 台', { color: 'purple', size: 21 });
-    drawText(PLANTS[e.plant.type].name + '：答对这题，火力翻倍 30 秒！', W / 2, py + 52, 15, '#e8d8f8', null, 0, 'center', '800');
+    // E37：plant 为空是答题方块题——同一块黑板，两套文案
+    if(e.plant){
+      ribbon(W / 2, py + 4, 220, 40, '附 魔 台', { color: 'purple', size: 21 });
+      drawText(PLANTS[e.plant.type].name + '：答对这题，火力翻倍 30 秒！', W / 2, py + 52, 15, '#e8d8f8', null, 0, 'center', '800');
+    } else {
+      ribbon(W / 2, py + 4, 220, 40, '答题方块', { color: 'orange', size: 21 });
+      drawText('答对这题，立刻 +100 阳光！（答错机会就没了）', W / 2, py + 52, 15, '#ffe8c8', null, 0, 'center', '800');
+    }
     ctx.save();
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
     ctx.beginPath(); ctx.ellipse(W / 2, py + 140, 210, 42, 0, 0, TAU); ctx.fill();
@@ -86,7 +92,8 @@ export function renderPlay(t, world, ui, musicOn){
     if(e.feedback > 0){
       ctx.fillStyle = e.correct ? 'rgba(80,200,60,0.22)' : 'rgba(220,40,30,0.25)';
       ctx.fillRect(px, py, pw, ph);
-      drawText(e.correct ? '附魔成功！' : '答错了，阳光不退哦', W / 2, py + ph - 28, 20,
+      const goodText = e.correct ? (e.plant ? '附魔成功！' : '+100 阳光！') : (e.plant ? '答错了，阳光不退哦' : '答错了，方块碎掉了');
+      drawText(goodText, W / 2, py + ph - 28, 20,
         e.correct ? '#c8ffc0' : '#ffd0c0', 'rgba(0,0,0,0.6)', 4, 'center', '900');
     }
     return;   // 附魔期间只画 HUD 与模态：暂停幕、铲子光标都不必叠上来

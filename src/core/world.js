@@ -25,7 +25,8 @@ export function createWorld(init = {}){
     t:0,                    // 关卡时钟（负数为开场白）
     sun:50, sunFlash:0,
     slots:[],
-    grid:null, plants:[], zombies:[], peas:[], suns:[], mowers:[],
+    grid:null, plants:[], zombies:[], peas:[], suns:[], mowers:[], qblocks:[],   // E37：答题方块
+    qblockIdx:0,                        // E37：时刻表走到第几枚
     events:[], evIdx:0, total:0, killed:0,
     seenTypes: new Set(),          // E24：本局已登场过的僵尸类型，用于首次提示
     skyTimer:5, lastRows:[],
@@ -83,6 +84,7 @@ export function beginPlay(world, startSun){
   world.visual.waveText = null; world.winT = 0; world.loseZombie = null;
   world.visual.nightHint = lv.night ? 8 : 0;
   world.enchant = null; world.enchantCool = 0;   // E36：每局重置附魔状态
+  world.qblocks = []; world.qblockIdx = 0;       // E37：每局重置答题方块
   world.visual.shake = 0; world.visual.flash = 0;
   world.ports.sound('click');
 }
@@ -150,10 +152,17 @@ export function answerEnchant(world, value){
   if(!e || e.feedback > 0) return { ok:false, reason:'busy' };
   e.correct = value === e.question.answer;
   if(e.correct){
-    e.plant.enchantT = ENCHANT.BUFF;      // 30 秒火力 ×2，倒计时在 stepPlants
-    world.ports.sound('select');
+    if(e.plant){
+      e.plant.enchantT = ENCHANT.BUFF;      // 附魔：30 秒火力 ×2，倒计时在 stepPlants
+      world.ports.sound('select');
+    } else {
+      // E37：答题方块。+100 阳光（两颗钻石的价值）；方块在开题时已扣走，答错即碎
+      world.sun = Math.min(9990, world.sun + 100);
+      world.sunFlash = 0.5;
+      world.ports.sound('sun');
+    }
   } else {
-    world.ports.sound('error');           // 阳光不退：损失已成立
+    world.ports.sound('error');           // 附魔答错：阳光不退；方块答错：机会没了
   }
   e.feedback = ENCHANT.FEEDBACK;
   return { ok:true, correct: e.correct };
@@ -165,9 +174,12 @@ export function updateEnchant(world, dt){
   if(e.feedback > 0){
     e.feedback -= dt;
     if(e.feedback <= 0){
+      // E37：只有附魔题（带 plant）才起附魔冷却——
+      // 答题方块是奖励机会，不该把玩家自己的附魔 CD 搞没。
+      const wasEnchant = !!e.plant;
       world.enchant = null;
       world.paused = false;
-      world.enchantCool = ENCHANT.COOL;
+      if(wasEnchant) world.enchantCool = ENCHANT.COOL;
     }
   }
 }

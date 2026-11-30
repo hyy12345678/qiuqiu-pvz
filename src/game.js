@@ -1,5 +1,5 @@
 import { startQuiz, answerQuiz, updateQuiz, toggleUnlockAll, answerEnchant, updateEnchant } from './core/world.js';
-import { pickSlot, toggleShovel, pressCell, collectSun, chooseLevel, togglePause, removeSlot, pickTeamPlant } from './core/actions.js';
+import { pickSlot, toggleShovel, pressCell, collectSun, collectQBlock, chooseLevel, togglePause, removeSlot, pickTeamPlant } from './core/actions.js';
 import { updatePlay } from './core/sim.js';
 import { clearSelection, logicalPicker } from './ui/state.js';
 import { hitHotspot } from './ui/hotspots.js';
@@ -38,6 +38,8 @@ export function createGame({ world, ui, frameState, audio, render, now, requestF
     if(world.state !== 'play' || world.paused) return;
     const sp = picker.sunAt(p);
     if(sp && collectSun(world, sp.x, sp.y).ok) return;
+    const bp = picker.blockAt && picker.blockAt(p);                   // E37：答题方块；旧拾取器没有这一项时跳过
+    if(bp && collectQBlock(world, bp.x, bp.y).ok) return;
     const cell = picker.cellAt(p);
     if(cell) pressCell(world, ui, cell.row, cell.col);
   }

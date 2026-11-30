@@ -57,6 +57,10 @@
       "count": 7
     },
     {
+      "path": "tests/qblock.test.mjs",
+      "count": 6
+    },
+    {
       "path": "tests/quiz.test.mjs",
       "count": 9
     },
@@ -169,7 +173,7 @@
       "count": 6
     }
   ],
-  "total": 271,
+  "total": 277,
   "covered": [
     "tests/actions.test.mjs",
     "tests/enchant.test.mjs",
@@ -183,6 +187,7 @@
     "tests/parity-tool.test.mjs",
     "tests/plant-tiga.test.mjs",
     "tests/ports.test.mjs",
+    "tests/qblock.test.mjs",
     "tests/quiz.test.mjs",
     "tests/random-streams.test.mjs",
     "tests/render-atlas.test.mjs",

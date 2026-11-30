@@ -12,7 +12,7 @@
 <body>
 <canvas id="game"></canvas>
 <script>
-/* build: v0.1.0 pretty · src 9a2a5e96 */
+/* build: v0.1.0 pretty · src cd1f3685 */
 "use strict";
 (() => {
   // src/core/rng.js
@@ -522,6 +522,10 @@
       peas: [],
       suns: [],
       mowers: [],
+      qblocks: [],
+      // E37：答题方块
+      qblockIdx: 0,
+      // E37：时刻表走到第几枚
       events: [],
       evIdx: 0,
       total: 0,
@@ -598,6 +602,8 @@
     world.visual.nightHint = lv.night ? 8 : 0;
     world.enchant = null;
     world.enchantCool = 0;
+    world.qblocks = [];
+    world.qblockIdx = 0;
     world.visual.shake = 0;
     world.visual.flash = 0;
     world.ports.sound("click");
@@ -661,8 +667,14 @@
     if (!e || e.feedback > 0) return { ok: false, reason: "busy" };
     e.correct = value === e.question.answer;
     if (e.correct) {
-      e.plant.enchantT = ENCHANT.BUFF;
-      world.ports.sound("select");
+      if (e.plant) {
+        e.plant.enchantT = ENCHANT.BUFF;
+        world.ports.sound("select");
+      } else {
+        world.sun = Math.min(9990, world.sun + 100);
+        world.sunFlash = 0.5;
+        world.ports.sound("sun");
+      }
     } else {
       world.ports.sound("error");
     }
@@ -675,9 +687,10 @@
     if (e.feedback > 0) {
       e.feedback -= dt;
       if (e.feedback <= 0) {
+        const wasEnchant = !!e.plant;
         world.enchant = null;
         world.paused = false;
-        world.enchantCool = ENCHANT.COOL;
+        if (wasEnchant) world.enchantCool = ENCHANT.COOL;
       }
     }
   }
@@ -699,7 +712,11 @@
     },
     sunAt(p) {
       return p;
+    },
+    blockAt(p) {
+      return p;
     }
+    // E37：与 sunAt 同构——距离判定在核心层 collectQBlock
   };
   function setPointer(ui, p, state, picker2 = logicalPicker) {
     ui.mouse = p;
@@ -1343,11 +1360,12 @@
       ["✨", "瞬移僵尸：会闪现跳过防线还会换行！用寒冰射手冻住它"],
       ["🌋", "第 5 关 · 烈焰下界：天上不掉矿石，但蘑菇不用打盹，直接开工"],
       ["🪄", "战斗中点一株射手植物可以附魔：答对一题火力翻倍 30 秒（25 阳光）"],
+      ["❓", "天上偶尔掉下紫色问号方块：点它答题，答对立刻 +100 阳光"],
       ["🌙", "夜间关卡：天上不掉太阳，开局多给 100 阳光"],
       ["🏁", "小推车是最后防线，消灭全部僵尸即可过关"]
     ];
     for (let i = 0; i < lines.length; i++) {
-      const y = py + 60 + i * 21;
+      const y = py + 60 + i * 20;
       if (i % 2 === 0) {
         const g2 = "rgba(255,255,255,0.05)";
         drawRow(px + 26, y - 12, pw - 52, 23, g2);
@@ -1985,8 +2003,13 @@
       const e = world.enchant, q = e.question;
       const pw = 560, ph = 350, px = W / 2 - pw / 2, py = H / 2 - ph / 2 + 6;
       panel(px, py, pw, ph, {});
-      ribbon(W / 2, py + 4, 220, 40, "附 魔 台", { color: "purple", size: 21 });
-      drawText(PLANTS[e.plant.type].name + "：答对这题，火力翻倍 30 秒！", W / 2, py + 52, 15, "#e8d8f8", null, 0, "center", "800");
+      if (e.plant) {
+        ribbon(W / 2, py + 4, 220, 40, "附 魔 台", { color: "purple", size: 21 });
+        drawText(PLANTS[e.plant.type].name + "：答对这题，火力翻倍 30 秒！", W / 2, py + 52, 15, "#e8d8f8", null, 0, "center", "800");
+      } else {
+        ribbon(W / 2, py + 4, 220, 40, "答题方块", { color: "orange", size: 21 });
+        drawText("答对这题，立刻 +100 阳光！（答错机会就没了）", W / 2, py + 52, 15, "#ffe8c8", null, 0, "center", "800");
+      }
       ctx.save();
       ctx.fillStyle = "rgba(0,0,0,0.35)";
       ctx.beginPath();
@@ -2013,8 +2036,9 @@
       if (e.feedback > 0) {
         ctx.fillStyle = e.correct ? "rgba(80,200,60,0.22)" : "rgba(220,40,30,0.25)";
         ctx.fillRect(px, py, pw, ph);
+        const goodText = e.correct ? e.plant ? "附魔成功！" : "+100 阳光！" : e.plant ? "答错了，阳光不退哦" : "答错了，方块碎掉了";
         drawText(
-          e.correct ? "附魔成功！" : "答错了，阳光不退哦",
+          goodText,
           W / 2,
           py + ph - 28,
           20,
@@ -2258,6 +2282,9 @@
       ore: ore || null,
       spd: ore === "gem" ? 200 : fromSky ? 130 : 105
     });
+  }
+  function spawnQBlock(world, x, ty) {
+    world.qblocks.push({ x, y: -40, ty, state: "fall", t: 0, life: 14 });
   }
   function explode(world, x, row, big) {
     world.visual.shake = Math.max(world.visual.shake, big ? 0.55 : 0.4);
@@ -2613,6 +2640,22 @@
     world.ports.sound("select");
     return { ok: true, added: true };
   }
+  function collectQBlock(world, x, y) {
+    if (world.state !== "play") return { ok: false, reason: "wrong-state" };
+    if (world.paused) return { ok: false, reason: "paused" };
+    for (let i = world.qblocks.length - 1; i >= 0; i--) {
+      const b = world.qblocks[i];
+      const dx = x - b.x, dy = y - b.y;
+      if (dx * dx + dy * dy < 40 * 40) {
+        world.qblocks.splice(i, 1);
+        world.enchant = { plant: null, block: b, question: makeQuestion(world.rng, world.level), feedback: 0, correct: null };
+        world.paused = true;
+        world.ports.sound("select");
+        return { ok: true };
+      }
+    }
+    return { ok: false, reason: "no-block" };
+  }
 
   // src/core/sim.js
   var FIRST_SPAWN_HINT = {
@@ -2649,14 +2692,21 @@
     if (stepZombies(world, dt)) return;
     stepMowers(world, dt);
     stepSuns(world, dt);
+    stepQBlocks(world, dt);
     stepVisual(world, dt);
     stepProgress(world, dt);
   }
+  var QBLOCK_FIRST = 40;
+  var QBLOCK_EVERY = 65;
   function stepSpawns(world, dt) {
     const t = world.t;
     const lv = LEVELS[world.level];
     const v = world.visual;
     if (t > 0) {
+      while (t >= QBLOCK_FIRST + world.qblockIdx * QBLOCK_EVERY) {
+        spawnQBlock(world, rand(world.rng, LX + 40, LX + COLS * CW - 40), rand(world.rng, LY + 60, LY + ROWS * CH - 40));
+        world.qblockIdx++;
+      }
       while (world.evIdx < world.events.length && world.events[world.evIdx].t <= t) {
         const e = world.events[world.evIdx++];
         if (e.announce) {
@@ -3130,6 +3180,23 @@
     }
     if (world.sunFlash > 0) world.sunFlash -= dt;
   }
+  function stepQBlocks(world, dt) {
+    for (let i = world.qblocks.length - 1; i >= 0; i--) {
+      const b = world.qblocks[i];
+      b.t += dt;
+      if (b.state === "fall") {
+        b.y += 100 * dt;
+        if (b.y >= b.ty) {
+          b.y = b.ty;
+          b.state = "idle";
+          b.t = 0;
+        }
+      } else if (b.state === "idle") {
+        b.life -= dt;
+        if (b.life <= 0) world.qblocks.splice(i, 1);
+      }
+    }
+  }
   function stepVisual(world, dt) {
     const v = world.visual;
     for (let i = v.parts.length - 1; i >= 0; i--) {
@@ -3236,6 +3303,8 @@
       if (world.state !== "play" || world.paused) return;
       const sp = picker2.sunAt(p);
       if (sp && collectSun(world, sp.x, sp.y).ok) return;
+      const bp = picker2.blockAt && picker2.blockAt(p);
+      if (bp && collectQBlock(world, bp.x, bp.y).ok) return;
       const cell = picker2.cellAt(p);
       if (cell) pressCell(world, ui, cell.row, cell.col);
     }
@@ -34741,6 +34810,28 @@ void main() {
     };
   }
   var ORE_BUILDS = { coal: oreBuild("coal"), iron: oreBuild("iron"), gem: oreBuild("gem") };
+  var QBLOCK_FACE = { key: "qblock:face", paint: layers(noise("#5a3a8a", 0.1), sprite([
+    ".........",
+    "...www...",
+    "..w...w..",
+    "......w..",
+    ".....w...",
+    "....w....",
+    ".........",
+    "....w....",
+    "........."
+  ], { w: "#f4f0ff" }), (p, w, h) => {
+    for (let i = 0; i < w; i++) {
+      p.px(i, 0, "#7a52b0");
+      p.px(i, h - 1, "#3a2260");
+      p.px(0, i, "#7a52b0");
+      p.px(w - 1, i, "#3a2260");
+    }
+  }) };
+  function qblockBuild(rig) {
+    rig.pivot("cube", "root");
+    rig.box("cube", "m", [12, 12, 12], [0, 0, 0], { all: QBLOCK_FACE });
+  }
   function basic(hex2, k = 1, add = false) {
     const c = new Color(hex2).multiplyScalar(k);
     return new MeshBasicMaterial({ color: c, transparent: add, blending: add ? AdditiveBlending : 1, depthWrite: !add });
@@ -35751,6 +35842,7 @@ void main() {
     const rig = createRig();
     const src = kind === "plant" ? PLANT_MODELS[type] : kind === "zombie" ? ZOMBIE_MODELS[type] : kind === "debris" ? DEBRIS_MODELS[type] : null;
     if (kind === "mower") mowerBuild(rig);
+    else if (kind === "qblock") qblockBuild(rig);
     else if (kind === "sun") (ORE_BUILDS[type] || sunBuild)(rig);
     else if (src) src.build(rig);
     else throw new Error("未知模型 " + key);
@@ -36022,6 +36114,42 @@ void main() {
       out.set(x / W * 2 - 1, 1 - y / H * 2, 0.5).unproject(camera).sub(camera.position).normalize().multiplyScalar(dist).add(camera.position);
       return out;
     }
+    const qblockViews = /* @__PURE__ */ new Map();
+    function makeQBlock(b) {
+      const inst = instantiate(template("qblock", "q"));
+      const g2 = new Group();
+      g2.add(inst.root);
+      if (haloTex) {
+        const h = haloMesh(haloTex, "#b478e8", 0.8, 1.35);
+        h.position.z = -0.05;
+        g2.add(h);
+      }
+      battle.add(g2);
+      return { g: g2, inst, pos: new Vector3() };
+    }
+    function killQBlock(v) {
+      battle.remove(v.g);
+      v.inst.mats.dispose();
+    }
+    function updateQBlock(v, b, t) {
+      const tyZ = (b.ty - 112) / 96 * ROW_D;
+      const lift = 0.4;
+      const X = toX(b.x), groundY = (b.ty - b.y) * PX + lift;
+      v.pos.set(X, Math.max(lift, groundY), Math.max(-0.5, Math.min(LAWN_D + 0.5, tyZ)));
+      v.g.position.copy(v.pos);
+      v.g.quaternion.copy(camera.quaternion);
+      let alpha = 1;
+      if (b.state === "idle" && b.life < 2.5) alpha = Math.max(0, b.life / 2.5);
+      v.g.scale.setScalar(1.15 + Math.sin(t * 5) * 0.04);
+      v.inst.root.rotation.set(0.35, t * 1.1, 0.2);
+      v.inst.mats.set(0, null, alpha);
+      if (v.g.children[1]) v.g.children[1].material.opacity = alpha;
+    }
+    function qblockAnchors() {
+      const out = [];
+      for (const [b, v] of qblockViews) out.push({ block: b, pos: v.pos });
+      return out;
+    }
     const mowerViews = /* @__PURE__ */ new Map();
     function makeMower() {
       const inst = instantiate(template("mower", "mower"));
@@ -36223,6 +36351,7 @@ void main() {
         syncList(world.zombies, zombieViews, makeZombie, (v, z) => updateZombie(v, z, t, fdt), killZombie);
         syncList(world.peas, peaViews, makePea, (v, p) => updatePea(v, p, t, fdt), killPea);
         syncList(world.mowers, mowerViews, makeMower, (v, mw) => updateMower(v, mw, t, fdt), (v) => battle.remove(v.g));
+        syncList(world.qblocks, qblockViews, makeQBlock, (v, b) => updateQBlock(v, b, t), killQBlock);
         coreNormal.begin();
         coreAdd.begin();
         for (const p of world.visual.parts) {
@@ -36383,13 +36512,14 @@ void main() {
       }
       return best;
     }
-    return { scene, camera, env, fx, update: updateAll, sunAnchors, raycastPlant, get mode() {
+    return { scene, camera, env, fx, update: updateAll, sunAnchors, qblockAnchors, raycastPlant, get mode() {
       return mode;
     } };
   }
 
   // src/render/scene3d/picking.js
   var SUN_PICK_RADIUS = 46;
+  var BLOCK_PICK_RADIUS = 52;
   function createPicker(view) {
     const ray = new Raycaster(), ndc = new Vector2(), ground = new Plane(new Vector3(0, 1, 0), 0), hit = new Vector3(), sp = new Vector3();
     function setRay(p) {
@@ -36410,6 +36540,19 @@ void main() {
       const c = Math.floor((l.x - LX) / CW), r = Math.floor((l.y - LY) / CH);
       return c >= 0 && c < COLS && r >= 0 && r < ROWS ? { row: r, col: c } : null;
     }
+    function blockAt(p) {
+      if (view.mode !== "battle") return null;
+      let best = null, bestD = Infinity;
+      for (const { block, pos } of view.qblockAnchors()) {
+        const s = screenOf(pos.x, pos.y, pos.z);
+        const d = Math.hypot(s.x - p.x, s.y - p.y);
+        if (d < BLOCK_PICK_RADIUS && d < bestD) {
+          bestD = d;
+          best = block;
+        }
+      }
+      return best ? { x: best.x, y: best.y } : null;
+    }
     function sunAt(p) {
       if (view.mode !== "battle") return null;
       let best = null, bestD = Infinity;
@@ -36424,7 +36567,7 @@ void main() {
       }
       return best ? { x: best.x, y: best.y } : null;
     }
-    return { cellAt, sunAt, screenOf };
+    return { cellAt, sunAt, blockAt, screenOf };
   }
 
   // src/render/scene3d/renderer.js
@@ -36584,7 +36727,9 @@ void main() {
       draw,
       cellAt: picker2.cellAt,
       sunAt: picker2.sunAt,
+      blockAt: picker2.blockAt,
       screenOf: picker2.screenOf,
+      // E37：方块拾取
       icon: (kind, type) => icons.get(kind + ":" + type) || null,
       get scale() {
         return scale;
@@ -36609,7 +36754,7 @@ void main() {
   bindCanvas(cv);
   var view3d = createView3D({ document });
   if (view3d) setIconSource(view3d.icon);
-  var picker = view3d ? { cellAt: view3d.cellAt, sunAt: view3d.sunAt } : logicalPicker;
+  var picker = view3d ? { cellAt: view3d.cellAt, sunAt: view3d.sunAt, blockAt: view3d.blockAt } : logicalPicker;
   var frameState = { t: 0, rng: drawRng, musicOn: SFX.musicOn, view3d, now: 0 };
   var game = createGame({
     world: G,

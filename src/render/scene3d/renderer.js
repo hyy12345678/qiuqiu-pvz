@@ -170,7 +170,7 @@ export function createView3D({ document: doc = globalThis.document, search = glo
   const picker = createPicker(view);
 
   return {
-    canvas, draw, cellAt: picker.cellAt, sunAt: picker.sunAt, screenOf: picker.screenOf,
+    canvas, draw, cellAt: picker.cellAt, sunAt: picker.sunAt, blockAt: picker.blockAt, screenOf: picker.screenOf,   // E37：方块拾取
     icon: (kind, type) => icons.get(kind + ':' + type) || null,
     get scale(){ return scale; },
     profile,

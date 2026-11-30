@@ -6,7 +6,7 @@ import { CH, COLS, CW, LX, LY, ROWS, W } from './constants.js';
 import { clamp, easeOut, lerp, rand, randi } from './util.js';
 import { ZTYPES } from './data/zombies.js';
 import { LEVELS } from './data/levels.js';
-import { damageZombie, explode, explodeBomber, explodeMissile, findEatTarget, removePlant, spawnSun, spawnZombie, triggerMower, cellFY } from './entities.js';
+import { damageZombie, explode, explodeBomber, explodeMissile, findEatTarget, removePlant, spawnQBlock, spawnSun, spawnZombie, triggerMower, cellFY } from './entities.js';
 import { addBlinkPuff, addDirtPuff, addFlamePuff, addLeafBurst, addPeaSplat } from './particles.js';
 
 // 出怪 → 植物 → 弹丸 → 僵尸（可能判负并中断本帧）→ 小推车 → 阳光 → 表现 → 结算。
@@ -54,9 +54,14 @@ export function updatePlay(world, dt){
   if(stepZombies(world, dt)) return;    // 已判负：小推车、阳光、结算都不再推进
   stepMowers(world, dt);
   stepSuns(world, dt);
+  stepQBlocks(world, dt);
   stepVisual(world, dt);
   stepProgress(world, dt);
 }
+
+// E37：答题方块的掉落时刻表。首掉 40s、每 65s 一枚——
+// L1 全程约 170s 能见 3 枚；夜战不掉阳光但照掉方块（技能收入）。
+const QBLOCK_FIRST = 40, QBLOCK_EVERY = 65;
 
 // 出怪时刻表与天降阳光。两者都受 t > 0 门控（开场 3.2 秒的白给时间）。
 function stepSpawns(world, dt){
@@ -64,6 +69,11 @@ function stepSpawns(world, dt){
   const lv = LEVELS[world.level];
   const v = world.visual;
   if(t > 0){
+    // E37：按时刻表掉答题方块（不受 night 门控：方块是题目不是阳光）
+    while(t >= QBLOCK_FIRST + world.qblockIdx * QBLOCK_EVERY){
+      spawnQBlock(world, rand(world.rng, LX + 40, LX + COLS * CW - 40), rand(world.rng, LY + 60, LY + ROWS * CH - 40));
+      world.qblockIdx++;
+    }
     while(world.evIdx < world.events.length && world.events[world.evIdx].t <= t){
       const e = world.events[world.evIdx++];
       if(e.announce){
@@ -531,6 +541,22 @@ function stepSuns(world, dt){
     }
   }
   if(world.sunFlash > 0) world.sunFlash -= dt;
+}
+
+// E37：答题方块。下落（100px/s）→ 停留 14 秒 → 消失。
+// 不吃随机数；点击它才出题（那一刻才消耗战斗流）。
+function stepQBlocks(world, dt){
+  for(let i = world.qblocks.length - 1; i >= 0; i--){
+    const b = world.qblocks[i];
+    b.t += dt;
+    if(b.state === 'fall'){
+      b.y += 100 * dt;
+      if(b.y >= b.ty){ b.y = b.ty; b.state = 'idle'; b.t = 0; }
+    } else if(b.state === 'idle'){
+      b.life -= dt;
+      if(b.life <= 0) world.qblocks.splice(i, 1);
+    }
+  }
 }
 
 // 纯表现：粒子、焦痕、呻吟节奏、波次文字。全部只写 world.visual。

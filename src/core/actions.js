@@ -8,6 +8,7 @@ import { addLeafBurst } from './particles.js';
 import { applyCoffee, placePlant, removePlant } from './entities.js';
 import { SHOOTERS } from './data/plants.js';
 import { startEnchant, startLevel } from './world.js';
+import { makeQuestion } from './quiz.js';
 
 function inBounds(row, col){
   return row>=0 && row<ROWS && col>=0 && col<COLS;
@@ -120,8 +121,7 @@ export function pressCell(world, ui, row, col){
 }
 
 // 阳光飞到资源栏才到账由 sim.js 负责；这里只把最近的一颗标记为飞行。
-export function collectSun(world, x, y){
-  if(world.state !== 'play') return { ok:false, reason:'wrong-state' };
+export function collectSun(world, x, y){  if(world.state !== 'play') return { ok:false, reason:'wrong-state' };
   if(world.paused) return { ok:false, reason:'paused' };
   for(let i=world.suns.length-1;i>=0;i--){
     const s = world.suns[i];
@@ -174,4 +174,23 @@ export function pickTeamPlant(world, ui, type){
   world.slots.push({ type, cool:0 });
   world.ports.sound('select');
   return { ok:true, added:true };
+}
+
+// E37：点中答题方块 → 开题。方块当场扣走（答对 +100 阳光、答错即碎，机会只有一次），
+// 模态复用 E36 的 enchant 状态机（plant 为空即方块题）。出题那一刻才消耗战斗流。
+export function collectQBlock(world, x, y){
+  if(world.state !== 'play') return { ok:false, reason:'wrong-state' };
+  if(world.paused) return { ok:false, reason:'paused' };
+  for(let i = world.qblocks.length - 1; i >= 0; i--){
+    const b = world.qblocks[i];
+    const dx = x - b.x, dy = y - b.y;
+    if(dx*dx + dy*dy < 40*40){
+      world.qblocks.splice(i, 1);
+      world.enchant = { plant: null, block: b, question: makeQuestion(world.rng, world.level), feedback: 0, correct: null };
+      world.paused = true;
+      world.ports.sound('select');
+      return { ok:true };
+    }
+  }
+  return { ok:false, reason:'no-block' };
 }

@@ -16,7 +16,7 @@ import { toX, rowZ, heightIn, rowOfY, PX, ROW_D, LAWN_D } from './coords.js';
 import { createRig, instantiate, resetPose } from './rig.js';
 import { PLANT_MODELS } from './plants.js';
 import { ZOMBIE_MODELS, DEBRIS_MODELS } from './zombies.js';
-import { mowerBuild, sunBuild, buildPeaProtos, haloMesh, ORE_BUILDS } from './props.js';
+import { mowerBuild, sunBuild, buildPeaProtos, haloMesh, ORE_BUILDS, qblockBuild } from './props.js';
 import { createEnvironment } from './environment.js';
 import { CAMERA } from './camera.js';
 import { createCloud, createFx, parseCss } from './fx.js';
@@ -43,6 +43,7 @@ export function template(kind, type){
   const rig = createRig();
   const src = kind === 'plant' ? PLANT_MODELS[type] : kind === 'zombie' ? ZOMBIE_MODELS[type] : kind === 'debris' ? DEBRIS_MODELS[type] : null;
   if(kind === 'mower') mowerBuild(rig);
+  else if(kind === 'qblock') qblockBuild(rig);                      // E37：答题方块
   else if(kind === 'sun') (ORE_BUILDS[type] || sunBuild)(rig);   // E33：天降矿石各有模板，向日葵的阳光走旧太阳
   else if(src) src.build(rig);
   else throw new Error('未知模型 ' + key);
@@ -297,6 +298,40 @@ export function createWorldView(opts = {}){
     return out;
   }
 
+  // ---- 答题方块（E37）----
+  const qblockViews = new Map();
+  function makeQBlock(b){
+    const inst = instantiate(template('qblock', 'q'));
+    const g = new Group(); g.add(inst.root);
+    if(haloTex){
+      const h = haloMesh(haloTex, '#b478e8', 0.8, 1.35);
+      h.position.z = -0.05;
+      g.add(h);
+    }
+    battle.add(g);
+    return { g, inst, pos: new Vector3() };
+  }
+  function killQBlock(v){ battle.remove(v.g); v.inst.mats.dispose(); }
+  function updateQBlock(v, b, t){
+    const tyZ = (b.ty - 112) / 96 * ROW_D;          // 与阳光同款换算（LY=112, CH=96）
+    const lift = 0.4;
+    const X = toX(b.x), groundY = (b.ty - b.y) * PX + lift;
+    v.pos.set(X, Math.max(lift, groundY), Math.max(-0.5, Math.min(LAWN_D + 0.5, tyZ)));
+    v.g.position.copy(v.pos);
+    v.g.quaternion.copy(camera.quaternion);
+    let alpha = 1;
+    if(b.state === 'idle' && b.life < 2.5) alpha = Math.max(0, b.life / 2.5);   // 即将消失：淡出
+    v.g.scale.setScalar(1.15 + Math.sin(t * 5) * 0.04);
+    v.inst.root.rotation.set(0.35, t * 1.1, 0.2);   // 像矿石一样斜着自转
+    v.inst.mats.set(0, null, alpha);
+    if(v.g.children[1]) v.g.children[1].material.opacity = alpha;
+  }
+  function qblockAnchors(){
+    const out = [];
+    for(const [b, v] of qblockViews) out.push({ block: b, pos: v.pos });
+    return out;
+  }
+
   // ---- 小推车 ----
   const mowerViews = new Map();
   function makeMower(){
@@ -448,6 +483,7 @@ export function createWorldView(opts = {}){
       syncList(world.zombies, zombieViews, makeZombie, (v, z) => updateZombie(v, z, t, fdt), killZombie);
       syncList(world.peas, peaViews, makePea, (v, p) => updatePea(v, p, t, fdt), killPea);
       syncList(world.mowers, mowerViews, makeMower, (v, mw) => updateMower(v, mw, t, fdt), (v) => battle.remove(v.g));
+      syncList(world.qblocks, qblockViews, makeQBlock, (v, b) => updateQBlock(v, b, t), killQBlock);   // E37：答题方块
       // 核心层粒子：出生时按 y 归到某一行，之后只做坐标换算
       coreNormal.begin(); coreAdd.begin();
       for(const p of world.visual.parts){
@@ -596,6 +632,6 @@ export function createWorldView(opts = {}){
     return best;
   }
 
-  return { scene, camera, env, fx, update: updateAll, sunAnchors, raycastPlant, get mode(){ return mode; } };
+  return { scene, camera, env, fx, update: updateAll, sunAnchors, qblockAnchors, raycastPlant, get mode(){ return mode; } };
 }
 

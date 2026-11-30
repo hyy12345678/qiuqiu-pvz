@@ -17,6 +17,9 @@ export function renderQuiz(t, world, ui){
   panel(px, py, pw, ph, {});
   ribbon(W / 2, py + 4, 250, 42, '战 前 热 身', { color: 'orange', size: 22 });
   drawText('答对一题，初始阳光 ×2', W / 2, py + 50, 15, '#d8f0c8', null, 0, 'center', '800');
+  // E35：档位标签——孩子（和家长）一眼知道这关练的是什么
+  const TIER = ['本关热身：加法与减法', '本关热身：加法与减法', '本关热身：九九乘法表', '本关热身：九九乘法表', '本关热身：乘法找空位'];
+  drawText(TIER[world.level] || TIER[0], W / 2, py + 72, 13, '#ffd9a0', null, 0, 'center', '700');
   // 能量计：太阳 + 数字 + 三颗进度珠
   sunIcon(px + 92, py + 98, 0.95, t);
   drawText(String(q.energy), px + 150, py + 99, 34, '#ffe58a', '#5a3a08', 6, 'left', '900');

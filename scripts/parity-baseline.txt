@@ -218,8 +218,6 @@ ZOMBIE_MODELS[z.type] ? ZOMBIE_MODELS[z.type].animate(v.inst, z, t, e) : ZOMBIE_
 ];
 ];
 ];
-a = randi(20, 79);
-a = randi(30, 89);
 a.needsUpdate = true;
 a.setXYZ(i, tmp.x, tmp.y, tmp.z);
 acc = 0; n = 0;
@@ -248,8 +246,10 @@ animate: shooterAnimate,
 animate: shooterAnimate,
 animate: shroomAnimate,
 animate: shroomAnimate,
-ans = a + b;
-ans = a - b;
+answer = a * b;
+answer = a + b;
+answer = a - b;
+answer = b;
 archer: '停在远处放箭，坚果墙挡箭',
 archer: '射手僵尸来了！它在远处放箭，快种坚果墙挡住！',
 archer: [0.5, +2],
@@ -264,8 +264,6 @@ attribute float size; attribute float alpha; attribute vec3 color;
 audio.click();
 audio.ensure(); audio.resume();
 audio.musicOn = !audio.musicOn;
-b = randi(10, a - 1);
-b = randi(11, 99 - a);
 b.age += dt;
 b.core.material.opacity = Math.max(0, 1 - a / 0.22);
 b.core.position.y = R0 * 0.25;
@@ -348,6 +346,7 @@ build: shroomBuild({ id: 'puff', stemH: 7, stemW: 5, capW: 11, cap: '#a45ed8', s
 build: shroomBuild({ id: 'sunshroom', stemH: 7, stemW: 6, capW: 12, cap: '#ffad2a', spot: '#fff2a0', snout: false }),
 buildFlag(rig, 'flagpole');
 bulletHit(){ this.noise(0.05, 0.08, 1600); this.tone(150, 90, 0.05, 'square', 0.04); },
+bump++;
 c += sunColor * pow(s, 24.0) * 0.3;
 c = document.createElement('canvas');
 c.inst.mats.set(e.glow || 0, e.tint || null, 1);
@@ -598,6 +597,7 @@ const SUN_TARGET = { x: SUN_BOX.x + 32, y: SUN_BOX.y + 34 };
 const T = {
 const TALL = { key: 'tallgrass', paint: (p, w, h, R) => { p.clear(); for(let x = 1; x < w - 1; x += 2){ const hh = 4 + Math.floor(R() * (h - 5)); for(let y = h - hh; y < h; y++) p.px(x + (y < h - hh / 2 && R() < 0.3 ? (R() < 0.5 ? -1 : 1) : 0), y, shade(hex('#6cc23d'), 0.85 + R() * 0.4)); } } };
 const TAU = Math.PI * 2;
+const TIER = ['本关热身：加法与减法', '本关热身：加法与减法', '本关热身：九九乘法表', '本关热身：九九乘法表', '本关热身：乘法找空位'];
 const TIGA_BODY = { key: 'tiga:body', paint: (p, w, h, R) => {
 const TIGA_CHEST = { key: 'tiga:chest', paint: layers(TIGA_BODY.paint, (p, w, h) => {
 const TIGA_FACE = { key: 'tiga:face', paint: layers(noise(T_SILVER, 0.05), sprite([
@@ -637,6 +637,10 @@ const a = r() * PI * 2, h = 0.08 + r() * 0.9, R = 140;
 const a = rand(world.fxRng,0,TAU), sp = rand(world.fxRng,30,240);
 const a = rand(world.fxRng,0,TAU), sp = rand(world.fxRng,40, big?340:210);
 const a = rand(world.fxRng,0,TAU), sp = rand(world.fxRng,40,280);
+const a = randi(2, 9), b = randi(2, 9);
+const a = randi(2, 9), b = randi(2, 9);
+const a = randi(20, 79);
+const a = randi(30, 89);
 const accFrac = def.acc > 0 ? Math.max(0, z.acc === undefined ? def.acc : z.acc) / def.acc : 0;
 const active = ui.shovel;
 const afford = world.sun >= def.cost && s.cool <= 0;
@@ -660,6 +664,8 @@ const b = blob(p.type === 'tiga' ? 0.8 : 0.62);
 const b = booms[i];
 const b = inst.pv.body;
 const b = inst.pv.body;
+const b = randi(10, a - 1);
+const b = randi(11, 99 - a);
 const base = [];
 const base = m === 'battle' ? CAMERA.battle : CAMERA.menu;
 const base = new Color(1, 1, 1);
@@ -779,6 +785,7 @@ const d = Math.hypot(x - cx, y - cy);
 const d = Math.max(1, Math.round(size / 10));
 const d = PLANTS[hovered];
 const d = ZTYPES[type] || ZTYPES.normal;
+const d = answer + bump;
 const d = buf.getChannelData(0);
 const d = debris[i];
 const d = now - lastNow;
@@ -1117,7 +1124,7 @@ const off = (1 - k) * 7.2;
 const on = Math.sin(t * (4 + (8 - left) * 1.8)) > 0;
 const on = armed ? (Math.sin(t * 12) > 0 ? 1 : 0.15) : (Math.sin(t * 2) > 0.7 ? 0.5 : 0.1);
 const open = mid < 2 - y * 0.08 + 1 && y < h - 2;
-const opts = [ans];
+const opts = [answer];
 const out = [];
 const out = doc.createElement('canvas');
 const p = m[1].split(',').map(x => parseFloat(x));
@@ -1745,6 +1752,7 @@ drawText(String(i + 1), x + CARD_W - 7, y + CARD_H - 23.5, 9.5, '#ffe58a', null,
 drawText(String(i + 1), x + slotW / 2, y + slotH / 2, 24, 'rgba(255,240,200,0.22)', null, 0, 'center', '900');
 drawText(String(q.energy), px + 150, py + 99, 34, '#ffe58a', '#5a3a08', 6, 'left', '900');
 drawText(String(world.sun), SUN_BOX.x + 84, SUN_BOX.y + 36, world.sun >= 1000 ? 20 : 26, '#3a2004', '#fff8e0', 4, 'center', '900');
+drawText(TIER[world.level] || TIER[0], W / 2, py + 72, 13, '#ffd9a0', null, 0, 'center', '700');
 drawText(TIPS[types[k]] || '', tx, y + ph * 0.7, ph < 50 ? 9.5 : 10.5, '#c8dcc0', null, 0, 'left', '700');
 drawText(ZTYPES[types[k]].name, tx, y + ph * 0.33, ph < 50 ? 12 : 13, '#fff8e0', null, 0, 'left', '900');
 drawText(cur.text, 0, 0, 54, '#ffffff', '#0f3a2a', 9, 'center', '900');
@@ -1876,6 +1884,7 @@ for(const b of recentBooms) b.age += fdt;
 for(const c of menuCast){
 for(const ch of text) n += ch.charCodeAt(0) > 0x2e7f ? 1 : 0.6;
 for(const d of debris){ group.remove(d.inst.root); d.inst.mats.dispose(); }
+for(const d of pool){
 for(const e of list){
 for(const frac of [0.5, 1.0]){
 for(const g of geos) g.dispose();
@@ -2242,7 +2251,7 @@ function makeMower(){
 function makePea(pea){
 function makePixels(cg, w, h){
 function makePlant(p){
-function makeQuiz(rng = Math.random){
+function makeQuiz(rng = Math.random, level = 0){
 function makeRadial(stops, size = 128){
 function makeSun(s){
 function makeZombie(z){
@@ -2577,6 +2586,7 @@ if(!lv.night){
 if(!menuBuilt) buildMenu();
 if(!meta){ meta = { row: rowOfY(p.y), dz: fx.rand(-0.18, 0.22) }; partMeta.set(p, meta); }
 if(!opts.includes(d)) opts.push(d);
+if(!opts.includes(d)) opts.push(d);
 if(!p || !p.asleep) return false;
 if(!p || p.hp <= 0 || world.grid[z.row][p.col] !== p){
 if(!p) continue;
@@ -2642,10 +2652,11 @@ if(ch === '.' || ch === ' ') continue;
 if(check.kind === 'coffee'){
 if(check.reason === 'not-enough-sun'){
 if(correct){
-if(d < 0) d = ans + randi(1, 9);
+if(d < 0) d = answer + randi(1, 9);
 if(d < 1) return false;
 if(d < 250){ acc += d; n++; }
 if(d < SUN_PICK_RADIUS && d < bestD){ bestD = d; best = sun; }
+if(d > 0 && !opts.includes(d)) opts.push(d);
 if(d > 0.92) discard;
 if(d > 0.92) discard;
 if(d.age > 1.8){ group.remove(r); d.inst.mats.dispose(); debris.splice(i, 1); }
@@ -2711,6 +2722,7 @@ if(kind === 'plant'){
 if(kind==='snow') world.ports.sound('snowShoot'); else world.ports.sound('shoot');
 if(lastNow){
 if(left < 8){
+if(level >= 4){
 if(locked){
 if(lost){
 if(low){ view.env.sun.shadow.mapSize.set(1024, 1024); view.env.setDetail('low'); }
@@ -2751,6 +2763,7 @@ if(o.side) for(let k = 1; k < depth; k++) ctx.drawImage(pixelBitmap(text, px, [o
 if(o.smile){ const my = ey + 4; p.rect(lx + 1, my, 1, 1, pal.m); p.rect(lx + 2, my + 1, gap + 2, 1, pal.m); p.rect(lx + 4 + gap, my, 1, 1, pal.m); }
 if(o.snout){
 if(opts.ghost){ o.castShadow = false; o.receiveShadow = false; }
+if(opts.length >= 4) break;
 if(p && !(p.type==='potato' && !p.armed) && p.cx < z.x-6 && p.cx > z.x-150){ target = p; break; }
 if(p){ addLeafBurst(world, p.cx, p.fy-30); removePlant(world, p); }
 if(p.armT >= 14){ p.armed = true; addDirtPuff(world, p.cx, p.fy); }
@@ -2805,6 +2818,7 @@ if(pea.type==='missile'){
 if(pea.type==='snow'){ z.slowT = 6; }
 if(pixelOK !== null) return pixelOK;
 if(plant) return { row: plant.row, col: plant.col };
+if(pool){
 if(previewLevel !== world.level || !previewInsts.length) buildPreview(world.level);
 if(prog < gate[0]) return [t, 0.001];
 if(progress > 0.15) size += (rng() < 0.26 + 0.3*progress ? 1 : 0);
@@ -3079,19 +3093,19 @@ leafPad(rig, 'root', GREEN_D);
 leafPad(rig, 'root', o.leaf);
 let DPR = 1;
 let a = 1;
-let a, b, ans, text;
 let acc = 0, n = 0, lastNow = 0;
 let alpha = 1, scale = 1;
 let best = null, bestD = Infinity;
 let best = null, bestD = Infinity;
 let best = null;
 let best = null;
+let bump = 1;
 let c = PIXEL_CACHE.get(key);
 let c = s;
 let canvas = null, g = null, texture = null, triedCanvas = false;
 let canvas, renderer;
 let ctx = null;
-let d = ans + randi(-9, 9);
+let d = answer + randi(-9, 9);
 let dt = (timestamp-last)/1000; last = timestamp;
 let dt = lastT === null ? 0 : Math.max(0, Math.min(0.05, frameT - lastT));
 let flash = e.glow || 0, tint = e.tint || null;
@@ -3137,6 +3151,7 @@ let sum = pool.reduce((a,p)=>a+p[1],0), r = rng()*sum;
 let t = 26, i = 0, spawned = 0;
 let t = templates.get(key);
 let target = null;
+let text, answer, pool;
 let timerMat = inst.state.timerMat;
 let uiTime = 0;
 let v = CSS_CACHE.get(s);
@@ -3343,6 +3358,9 @@ planks('#6a4a2e')(p, w, h, R);
 plant(){ this.tone(170, 95, 0.13, 'sine', 0.16); this.noise(0.06, 0.05, 600); },
 points: pts,
 poleLost:false, vt:0, fromX:0, toX:0, vy:0, deathT:0, eatPlant:null, dustT:0,
+pool = [answer + a, answer - a, answer + b, answer - b];
+pool = [b + 1, b - 1, b + 2, b - 2, b + 3, b - 3];
+pool = null;
 portrait(getIcon('head', 'normal'), '僵', hx - 16, y - 14, 32, 40, { color: '#7f9a6c' });
 portrait(getIcon('head', types[k]), ZNAME[types[k]] || '僵', sx + k * step - iw / 2, y + 50 + bob, iw, 58, { color: '#7f9a6c', bottom: true });
 portrait(getIcon('head', types[k]), ZTYPES[types[k]].name, x, y, pw2, ph, { color: '#7f9a6c' });
@@ -3441,7 +3459,7 @@ q.feedback -= dt;
 q.feedback = 0.9;
 qiuqiu: { build: qiuqiuBuild, animate: qiuqiuAnimate },
 qiuqiu: { name:'球球', cost:150, hp:900, cool:20, desc:'5岁的小男孩，加特林火力全开' },
-qs.push({ text, answer: ans, options: opts });
+qs.push({ text, answer, options: opts });
 quiz:null,
 r.position.x += d.vx * dt; r.position.y += d.vy * dt; r.position.z += d.vz * dt;
 r.position.y = 0.05; d.vy = -d.vy * 0.35; d.vx *= 0.5; d.vz *= 0.5; d.sx *= 0.5; d.sz *= 0.5;
@@ -4027,6 +4045,8 @@ t.wrapS = t.wrapT = RepeatWrapping;
 t:0,
 templates.set(key, t);
 text = a + ' + ' + b + ' = ?';
+text = a + ' × ' + b + ' = ?';
+text = a + ' × □ = ' + (a * b);
 text = a + ' − ' + b + ' = ?';
 texture = new CanvasTexture(canvas);
 texture.colorSpace = SRGBColorSpace;
@@ -4197,7 +4217,7 @@ want.target.x += Math.sin(t * 0.15) * 0.3;
 waveText:null, nightHint:0, groanTimer:4,
 while(i < pre){
 while(opts.length < 4 && guard++ < 200){
-while(opts.length < 4) opts.push(ans + opts.length + 1);
+while(opts.length < 4){
 while(qi < QUALITY.length - 1 && QUALITY[qi] > Math.max(1, DPR)) qi++;
 while(recentBooms.length && recentBooms[0].age > 0.25) recentBooms.shift();
 while(world.evIdx < world.events.length && world.events[world.evIdx].t <= t){
@@ -4271,7 +4291,7 @@ world.ports.sound('select');
 world.ports.sound('shoot');
 world.ports.sound('sun');
 world.ports.sound('win');
-world.quiz = { idx: 0, energy: 50, questions: makeQuiz(world.rng), feedback: 0, correct: true };
+world.quiz = { idx: 0, energy: 50, questions: makeQuiz(world.rng, world.level), feedback: 0, correct: true };
 world.seenTypes = new Set();
 world.skyTimer -= dt;
 world.skyTimer = 2; world.visual.groanTimer = 4;
@@ -4974,6 +4994,10 @@ z.x = z.toX; z.state = 'walk'; z.poleLost = true;
 }
 }
 }
+}
+}
+}
+}
 } catch(e){
 } catch(e){ pixelOK = false; }
 } catch(e){ return 'high'; }
@@ -4985,6 +5009,7 @@ z.x = z.toX; z.state = 'walk'; z.poleLost = true;
 } else if(hover){
 } else if(isNight){
 } else if(key==='Escape'){ clearSelection(ui); }
+} else if(level >= 2){
 } else if(p.type==='puff'){
 } else if(s.state==='fly'){
 } else if(s.state==='idle'){
@@ -4995,6 +5020,8 @@ z.x = z.toX; z.state = 'walk'; z.poleLost = true;
 } else if(z.state==='vault'){
 } else if(z.type === 'archer'){
 } else if(z.type === 'blinker'){
+} else {
+} else {
 } else {
 } else {
 } else {

@@ -86,7 +86,7 @@ export function beginPlay(world, startSun){
 
 export function startQuiz(world){
   world.state = 'quiz';
-  world.quiz = { idx: 0, energy: 50, questions: makeQuiz(world.rng), feedback: 0, correct: true };
+  world.quiz = { idx: 0, energy: 50, questions: makeQuiz(world.rng, world.level), feedback: 0, correct: true };   // E35：难度跟关卡走
   world.ports.sound('click');
 }
 export function answerQuiz(world, a){

@@ -54,7 +54,7 @@
     },
     {
       "path": "tests/quiz.test.mjs",
-      "count": 5
+      "count": 9
     },
     {
       "path": "tests/random-streams.test.mjs",
@@ -165,7 +165,7 @@
       "count": 6
     }
   ],
-  "total": 260,
+  "total": 264,
   "covered": [
     "tests/actions.test.mjs",
     "tests/fingerprint.test.mjs",

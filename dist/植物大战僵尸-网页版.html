@@ -12,7 +12,7 @@
 <body>
 <canvas id="game"></canvas>
 <script>
-/* build: v0.1.0 pretty · src 2600c2c1 */
+/* build: v0.1.0 pretty · src b4a3d062 */
 "use strict";
 (() => {
   // src/core/rng.js
@@ -367,32 +367,57 @@
   }
 
   // src/core/quiz.js
-  function makeQuiz(rng = Math.random) {
+  function makeQuiz(rng = Math.random, level = 0) {
     const randi2 = (a, b) => Math.floor(a + rng() * (b - a + 1));
     const qs = [];
     for (let i = 0; i < 3; i++) {
-      let a, b, ans, text;
-      if (rng() < 0.5) {
-        a = randi2(30, 89);
-        b = randi2(10, a - 1);
-        ans = a - b;
-        text = a + " − " + b + " = ?";
+      let text, answer, pool;
+      if (level >= 4) {
+        const a = randi2(2, 9), b = randi2(2, 9);
+        text = a + " × □ = " + a * b;
+        answer = b;
+        pool = [b + 1, b - 1, b + 2, b - 2, b + 3, b - 3];
+      } else if (level >= 2) {
+        const a = randi2(2, 9), b = randi2(2, 9);
+        text = a + " × " + b + " = ?";
+        answer = a * b;
+        pool = [answer + a, answer - a, answer + b, answer - b];
       } else {
-        a = randi2(20, 79);
-        b = randi2(11, 99 - a);
-        ans = a + b;
-        text = a + " + " + b + " = ?";
+        if (rng() < 0.5) {
+          const a = randi2(30, 89);
+          const b = randi2(10, a - 1);
+          answer = a - b;
+          text = a + " − " + b + " = ?";
+        } else {
+          const a = randi2(20, 79);
+          const b = randi2(11, 99 - a);
+          answer = a + b;
+          text = a + " + " + b + " = ?";
+        }
+        pool = null;
       }
-      const opts = [ans];
-      let guard = 0;
-      while (opts.length < 4 && guard++ < 200) {
-        let d = ans + randi2(-9, 9);
-        if (d < 0) d = ans + randi2(1, 9);
+      const opts = [answer];
+      if (pool) {
+        for (const d of pool) {
+          if (opts.length >= 4) break;
+          if (d > 0 && !opts.includes(d)) opts.push(d);
+        }
+      } else {
+        let guard = 0;
+        while (opts.length < 4 && guard++ < 200) {
+          let d = answer + randi2(-9, 9);
+          if (d < 0) d = answer + randi2(1, 9);
+          if (!opts.includes(d)) opts.push(d);
+        }
+      }
+      let bump = 1;
+      while (opts.length < 4) {
+        const d = answer + bump;
         if (!opts.includes(d)) opts.push(d);
+        bump++;
       }
-      while (opts.length < 4) opts.push(ans + opts.length + 1);
       shuffle(opts, rng);
-      qs.push({ text, answer: ans, options: opts });
+      qs.push({ text, answer, options: opts });
     }
     return qs;
   }
@@ -572,7 +597,7 @@
   }
   function startQuiz(world) {
     world.state = "quiz";
-    world.quiz = { idx: 0, energy: 50, questions: makeQuiz(world.rng), feedback: 0, correct: true };
+    world.quiz = { idx: 0, energy: 50, questions: makeQuiz(world.rng, world.level), feedback: 0, correct: true };
     world.ports.sound("click");
   }
   function answerQuiz(world, a) {
@@ -1514,6 +1539,8 @@
     panel(px, py, pw, ph, {});
     ribbon(W / 2, py + 4, 250, 42, "战 前 热 身", { color: "orange", size: 22 });
     drawText("答对一题，初始阳光 ×2", W / 2, py + 50, 15, "#d8f0c8", null, 0, "center", "800");
+    const TIER = ["本关热身：加法与减法", "本关热身：加法与减法", "本关热身：九九乘法表", "本关热身：九九乘法表", "本关热身：乘法找空位"];
+    drawText(TIER[world.level] || TIER[0], W / 2, py + 72, 13, "#ffd9a0", null, 0, "center", "700");
     sunIcon(px + 92, py + 98, 0.95, t);
     drawText(String(q.energy), px + 150, py + 99, 34, "#ffe58a", "#5a3a08", 6, "left", "900");
     drawText("初始阳光", px + 152, py + 128, 12, "#d8f0c8", null, 0, "left", "700");

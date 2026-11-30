@@ -42,6 +42,10 @@
 '....d....',
 '....k....',
 '....k....',
+'....w....',
+'....w....',
+'....w....',
+'....w....',
 '...hhhhh',
 '...kkk...',
 '...mmm...',
@@ -62,6 +66,7 @@
 '..oyyyyo..',
 '..oyyyyo..',
 '..pppp..',
+'..wwwww..',
 '.bbb..bb.',
 '.bk.kb.',
 '.kk...kk.',
@@ -78,6 +83,8 @@
 '.kw...kw.',
 '.kwk..kw.',
 '.ss.hhhh',
+'.w.www.w.',
+'.w.www.w.',
 '.wk..kw.',
 '.wk.kw.',
 '.wkwkwk.',
@@ -165,8 +172,8 @@ ZOMBIE_MODELS[z.type] ? ZOMBIE_MODELS[z.type].animate(v.inst, z, t, e) : ZOMBIE_
 ['zombie', 'archer', 4.7, 5.3, 1.05], ['zombie', 'blinker', 5.35, 4.55, 1.15], ['zombie', 'bomber', 4.4, 7.3, 0.9], ['zombie', 'screen', 5.6, 6.4, 1.05], ['zombie', 'newspaper', 6.6, 6.0, 1.05], ['zombie', 'bucket', 7.4, 6.6, 1.1],
 ['zombie', 'cone', 8.3, 6.1, 1.1], ['zombie', 'normal', 9.1, 6.7, 1.15], ['zombie', 'flag', 8.9, 5.0, 1.0],
 ['⌨', '数字键 1-8 可快速选卡，P 暂停，Esc 取消，M 切音乐'],
-['☀', '点击天上掉落的阳光或向日葵产出的阳光，收集阳光资源'],
 ['☕', '蘑菇夜里直接开工；白天种下会打盹，用咖啡豆唤醒'],
+['⛏', '天上会掉矿石：煤 25 · 铁 50 · 钻石 100，点击收集（钻石落得快，还爱落在僵尸堆里）'],
 ['⛏', '铲子可以移除已种下的植物（点铲子后再点植物）'],
 ['✨', '瞬移僵尸：会闪现跳过防线还会换行！用寒冰射手冻住它'],
 ['🌙', '夜间关卡：天上不掉太阳，开局多给 100 阳光'],
@@ -198,6 +205,7 @@ ZOMBIE_MODELS[z.type] ? ZOMBIE_MODELS[z.type].animate(v.inst, z, t, e) : ZOMBIE_
 ], { k: '#26241e' })) };
 ], { k: '#3a1a14', w: '#f0ead0' })) });
 ], { p: T_PURPLE, s: '#8c949e' })) };
+], { w: '#eafffe' })) };
 ], { w: '#ffffff', k: '#141414' }, -2)) };
 ];
 ];
@@ -469,6 +477,7 @@ const CARD_X0 = 148, CARD_W = 60, CARD_H = 84, CARD_GAP = 6;
 const CHERRY_FACE = { key: 'cherry:face', paint: layers(noise('#d4142a', 0.07), centered([
 const CHERRY_SKIN = { key: 'cherry:skin', paint: layers(noise('#d4142a', 0.07), sprite(['ww', 'w.'], { w: '#ffd0d8' }, 1, 1)) };
 const CHERRY_TINT = new Color();
+const COAL_FACE = { key: 'ore:coal', paint: layers(noise('#2e2e32', 0.15), spots('#141418', 6, 2), (p, w, h) => {
 const COLS = 9, ROWS = 5;
 const CONE_TEX = { key: 'cone', paint: (p, w, h, R) => {
 const CONFETTI = ['#ffd23e', '#8fe055', '#ff8ab0', '#7cc4ec', '#ffffff', '#ff9a2e'];
@@ -493,6 +502,7 @@ const FS_ADD = `
 const FS_NORMAL = `
 const FX_SEED_XOR = 0x9E3779B9;
 const G = createWorld({ seed: SEED, ports, unlocked: loadUnlocked(), unlockAll: loadUnlockAll() });
+const GEM_FACE = { key: 'ore:gem', paint: layers(noise('#6fd8d4', 0.12), sprite([
 const GLASS = (p, w, h) => {
 const GLOWSTONE = (p, w, h, R) => { for(let y = 0; y < h; y++) for(let x = 0; x < w; x++) p.px(x, y, shade(hex(R() < 0.3 ? '#fff2a0' : '#e8b84a'), 0.85 + R() * 0.3)); };
 const GRASS_TOP = (p, w, h, R) => { noise('#6cc23d', 0.1)(p, w, h, R); spots('#4f9e2c', Math.round(w * h / 9), 1)(p, w, h, R); spots('#8fe055', Math.round(w * h / 22), 1)(p, w, h, R); };
@@ -500,6 +510,7 @@ const GRASS_TOP_B = (p, w, h, R) => { noise('#5aae33', 0.1)(p, w, h, R); spots('
 const GRAVEL = (p, w, h, R) => { noise('#7c7a78', 0.14)(p, w, h, R); spots('#5a5856', 40, 1)(p, w, h, R); spots('#a8a6a2', 26, 1)(p, w, h, R); };
 const GREEN = '#5cc23a', GREEN_D = '#3a8a24', LEAF = '#3f9a2a';
 const HUMANOID_YAW = { qiuqiu: -0.85, tiga: -0.85 };
+const IRON_FACE = { key: 'ore:iron', paint: layers(noise('#a89880', 0.1), spots('#d8b890', 5, 1), (p, w, h) => {
 const IW = 168, IH = 196;
 const JAW_FRONT = (L) => ({ key: 'zjaw:' + (L.skin || SKIN), paint: layers(noise(L.skin || SKIN, 0.09), sprite([
 const L = LOOKS[type];
@@ -521,6 +532,8 @@ const NOTE = { A2:110, C3:130.81, D3:146.83, E3:164.81, F3:174.61, G3:196,
 const NUT = '#b87a38';
 const NUT_FACE = { key: 'nut:face', paint: layers(noise(NUT, 0.08), spots('#8f5a26', 10, 1, [0, 10, 13, 7]), centered([
 const NUT_SKIN = { key: 'nut:skin', paint: layers(noise(NUT, 0.08), spots('#8f5a26', 22, 1), spots('#d9a05a', 8, 1)) };
+const ORE_BUILDS = { coal: oreBuild('coal'), iron: oreBuild('iron'), gem: oreBuild('gem') };
+const ORE_HALO = { coal: '#c8c8c0', iron: '#ffd060', gem: '#8ff4ec' };
 const P = 1 / PX;
 const P = [];
 const P = {};
@@ -768,6 +781,7 @@ const d = now - lastNow;
 const debris = [];
 const decalViews = new Map();
 const deck = tiledBox(2.3, 0.25, zl, T.planks); deck.position.set(-2.35, 0.0, zc); g.add(deck);
+const deep = ore === 'gem';
 const def = PLANTS[s.type];
 const def = PLANTS[s.type];
 const def = PLANTS[s.type];
@@ -813,6 +827,7 @@ const f = this.ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value = f
 const face = layers(noise(L.skin, 0.12), spots(L.spot, 4, 1), sprite([
 const face = o.face ? [o.face[0], o.face[2] || o.face[1]] : ['#c8ff6a', '#5cc23a'];
 const face = o.face || ['#ffffff', '#d8d8d8'];
+const face = ore === 'coal' ? COAL_FACE : ore === 'iron' ? IRON_FACE : GEM_FACE;
 const fade = d.age > 1.3 ? Math.max(0, 1 - (d.age - 1.3) / 0.5) : 1;
 const fall = pulse(Math.min(1, k * 1.6));
 const fall = pulse(Math.min(1, k * 1.6));
@@ -905,7 +920,7 @@ const ground = tiledPlane(80, 60, T.grass, { color: '#d8e8c8' });
 const group = new Group();
 const group = new Group();
 const h = Math.pow(k, 0.7);
-const h = haloMesh(haloTex, '#ffd060', 0.7, 1.1);
+const h = haloMesh(haloTex, ORE_HALO[s.ore] || '#ffd060', 0.7, 1.1);
 const h = hitHotspot(ui, p);
 const h = inst.pv.head;
 const h = ui.hotspots[i];
@@ -956,7 +971,7 @@ const img = g.getImageData(0, 0, w, h), d = img.data;
 const inBattle = m === 'battle';
 const inRow = Math.min(COLS, PLANT_ORDER.length - row * COLS);
 const inTeam = world.slots.some(s => s.type === type);
-const inst = instantiate(sunTpl());
+const inst = instantiate(sunTpl(s));
 const inst = instantiate(template('mower', 'mower'));
 const inst = instantiate(template('plant', p.type));
 const inst = instantiate(template('plant', type), { ghost: true });
@@ -1212,6 +1227,7 @@ const ringGeo = new RingGeometry(0.7, 1, 48);
 const rk = Math.min(1, a / 0.4);
 const rng = mulberry32(0xC0FFEE);
 const road = tiledPlane(8, zl, T.gravel); road.position.set(COLS + 5.75, -0.06, zc); g.add(road);
+const roll = world.rng();
 const root = new Group(); root.name = 'root';
 const root = template.clone(true);
 const row = Math.floor(i / COLS);
@@ -1287,7 +1303,7 @@ const sun = mk(sunTex, new Color(3.2, 3.0, 2.2)), moon = mk(moonTex, new Color(1
 const sun = new DirectionalLight('#fff0d4', 2.5);
 const sunTarget = new Object3D(); sunTarget.position.set(COLS / 2, 0, LAWN_D / 2);
 const sunTex = tex('sky:sun', (p, w, h, R) => { for(let y = 0; y < h; y++) for(let x = 0; x < w; x++){ const e = Math.min(x, y, w - 1 - x, h - 1 - y); p.px(x, y, shade(hex(e < 2 ? '#ffd040' : '#fff6c0'), 0.95 + R() * 0.1)); } });
-const sunTpl = () => template('sun', 'sun');
+const sunTpl = s => template('sun', s.ore || 'sun');
 const sunViews = new Map();
 const sw = Math.sin(ph), cw = Math.cos(ph);
 const sw = Math.sin(ph);
@@ -1323,6 +1339,7 @@ const top = hgt * 16;
 const trees = [[-0.5, -3.2, 4], [2.5, -4.4, 5], [5.5, -3.4, 4], [8.5, -4.2, 5], [11.5, -2.8, 4]];
 const tx = x + Math.round(pw2) + 6;
 const txt = go ? '开始！' : '准备……';
+const tyLo = deep ? LY + (ROWS - 3) * CH + 20 : LY + 60;
 const tyZ = (s.ty - 112) / 96 * ROW_D;
 const type = PLANT_ORDER[i];
 const type = isMissile ? 'missile' : 'bullet';
@@ -1743,7 +1760,8 @@ else if(hover && afford) ctx.translate(0, -2);
 else if(i === q.idx){ g.addColorStop(0, '#fff8d8'); g.addColorStop(1, '#ffb020'); }
 else if(key==='m' || key==='M'){ audio.musicOn = !audio.musicOn; }
 else if(key==='p' || key==='P'){ togglePause(world); }
-else if(kind === 'sun') sunBuild(rig);
+else if(kind === 'sun') (ORE_BUILDS[type] || sunBuild)(rig);
+else if(roll < 0.5){ ore = 'iron'; value = 50; }
 else if(src) src.build(rig);
 else if(ui.sel > slotIndex) ui.sel--;
 else if(world.state === 'help') renderHelp(frame.t, world, ui);
@@ -1760,6 +1778,7 @@ else { bg.addColorStop(0, hover ? '#3a6a62' : '#2c5450'); bg.addColorStop(1, '#1
 else { ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3; }
 else { g.addColorStop(0, '#6a7a74'); g.addColorStop(1, '#2a3632'); }
 else { l.intensity = 0; }
+else { ore = 'coal'; value = 25; }
 emit('dust', x, 0.15, z, big ? 26 : 14, { spMin: 1.5, spMax: 4, elMin: 0.4, elMax: 1.3, g: 9, lifeMin: 0.5, lifeMax: 1.0, sizeMin: 0.05, sizeMax: 0.11,
 emit('fire', x, 0.35, z, big ? 40 : 22, { spMin: 1.5, spMax: big ? 4.5 : 3, elMin: 0.5, elMax: 1.5, g: -4.5, drag: 4, lifeMin: 0.3, lifeMax: 0.7,
 emit('smoke', x, 0.3, z, big ? 36 : 18, { spMin: 0.6, spMax: 2.2, elMin: 0.2, elMax: 1.4, g: -0.8, drag: 1.8, lifeMin: 0.6, lifeMax: 1.3,
@@ -2213,6 +2232,7 @@ function muzzle(rig, pv, color){ rig.box(pv, 'e', [3, 3, 3], [0, 0, 0], null, { 
 function noShadow(){ ctx.shadowColor = 'rgba(0,0,0,0)'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; }
 function noise(color, amp = 0.1){
 function normalize(geo){
+function oreBuild(ore){
 function panel(x, y, w, h, o = {}){
 function parseCss(s){
 function petals(color, id){
@@ -2285,7 +2305,7 @@ function shuffle(arr, rng = Math.random){
 function sideEye(base, id, atFront = true){
 function smooth(k){ k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }
 function sparkle(x, y, r, a){
-function spawnSun(world, x,y,ty,fromSky,value){
+function spawnSun(world, x, y, ty, fromSky, value, ore){
 function spawnZombie(world, type){
 function spots(color, n, size = 1, area = null){
 function sprite(rows, pal, ox = 0, oy = 0){
@@ -2785,6 +2805,7 @@ if(r.ok) ui.sel = -1;
 if(r.position.y < 0.05 && d.vy < 0){
 if(repeat) t.repeat.set(repeat[0], repeat[1]);
 if(rng() < 0.5){
+if(roll < 0.15){ ore = 'gem'; value = 100; }
 if(run && dt > 0){
 if(s === scale) return;
 if(s){
@@ -3077,12 +3098,13 @@ let meta = partMeta.get(p);
 let n = 0;
 let n = 0;
 let night = null;
+let ore, value;
 let parent = 'flagpole';
 let pixelOK = null;
 let previewLevel = -1;
 let row = randi(world.rng,0,ROWS-1);
 let scale = 0, qi = low ? QUALITY.indexOf(0.65) : 0;
-let scale = s.value && s.value < 50 ? 0.72 : 1, alpha = 1;
+let scale = s.value && s.value < 50 ? 0.72 : s.ore === 'gem' ? 1.15 : 1, alpha = 1;
 let shelfX = 0, shelfY = 0, shelfH = 0;
 let size = 1;
 let source = null;
@@ -3204,6 +3226,7 @@ onPress(toCanvas(canvas, e));
 onPress: game.handlePress, onKey: game.handleKey, picker,
 opts = opts || {};
 orange: { top: '#ffc860', mid: '#e8901e', bot: '#b0600e', lip: '#5a2c04', ink: '#3a1a02' },
+ore: ore || null,
 out.getContext('2d').drawImage(canvas, 0, 0);
 out.set(x / W * 2 - 1, 1 - y / H * 2, 0.5).unproject(camera).sub(camera.position).normalize().multiplyScalar(dist).add(camera.position);
 out.width = IW; out.height = IH;
@@ -3240,6 +3263,8 @@ p.px(x, y, shade(c, seam ? 0.7 : k * (1 + (R() - 0.5) * 0.08)));
 p.px(x, y, shade(open ? shirt : coat, 0.92 + R() * 0.14));
 p.px(xx, yy, shade(c, k * (1 + (R() - 0.5) * 0.08) * (yy === y ? 1.1 : 1)));
 p.recoil = Math.max(0, p.recoil - dt*(p.type==='qiuqiu' ? 4 : 1.4));
+p.rect(0, 0, w, 1, '#44444a'); p.rect(0, 0, 1, h, '#44444a');
+p.rect(0, 0, w, 1, '#c8b498'); p.rect(0, 0, 1, h, '#c8b498');
 p.rect(1, 1, w - 2, 2, k);
 p.rect(3, 3, w - 6, Math.floor(h * 0.3), '#a8d8f0');
 p.rect(Math.floor(w / 2) + 1, 5, Math.floor(w / 2) - 2, 3, [120, 120, 120]);
@@ -3520,6 +3545,7 @@ return region(spec.key + ':' + w + 'x' + h, w, h, spec.paint);
 return rig => {
 return rig => {
 return rig => {
+return rig => {
 return root;
 return root;
 return row>=0 && row<ROWS && col>=0 && col<COLS;
@@ -3613,6 +3639,7 @@ rig.box('crack1', 't', [13, 17, 0.4], [0, 8.5, 7.2], { near: crackPlate('b'), fa
 rig.box('crack2', 't', [0.4, 17, 14], [6.9, 8.5, 0], { front: crackPlate('c'), back: crackPlate('c'), sides: 'clear', top: 'clear', bottom: 'clear' });
 rig.box('crack2', 't', [13, 17, 0.4], [0, 8.5, 7.3], { near: crackPlate('d'), far: crackPlate('d'), sides: 'clear', top: 'clear', bottom: 'clear' });
 rig.box('cube', 'e', [10, 10, 10], [0, 0, 0], SUN_FACE);
+rig.box('cube', 'm', [10, 10, 10], [0, 0, 0], { all: face });
 rig.box('eyes', 't', [0.4, 2, o.stemW], [fx, ey - 2.2, 0], { front: { key: 'smile:' + o.id, paint: (p, w) => { p.clear(); sprite(['k...k', '.kkk.'], { k: '#6a3a10' }, Math.floor((w - 5) / 2), 0)(p); } }, back: 'clear', sides: 'clear', top: 'clear', bottom: 'clear' });
 rig.box('eyes', 't', [0.4, 3, o.stemW], [fx, ey, 0], { front: { key: 'eyes:' + o.id, paint: (p, w, h) => { p.clear(); sprite(['wk.kw', 'kk.kk'], { w: '#ffffff', k: '#141414' }, Math.floor((w - 5) / 2), 0)(p); } }, back: 'clear', sides: 'clear', top: 'clear', bottom: 'clear' });
 rig.box('f1', 'e', [1.5, 1.5, 1.5], [-3, 13, 2], null, { tint: '#ffb030' });
@@ -3688,6 +3715,7 @@ rig.pivot('c2', 'root', [5, 4.5, -2]);
 rig.pivot('cap', 'root', [0, o.stemH, 0]);
 rig.pivot('cape', 'body', [-2.5, 7, 0]);
 rig.pivot('crack1', 'body'); rig.pivot('crack2', 'body');
+rig.pivot('cube', 'root');
 rig.pivot('cube', 'root');
 rig.pivot('eyes', 'root'); rig.pivot('lids', 'root');
 rig.pivot('f1', 'fire'); rig.pivot('f2', 'fire'); rig.pivot('f3', 'fire');
@@ -3819,7 +3847,7 @@ s.life -= dt;
 s.state = 'fly'; s.ft = 0;
 s.t += dt;
 s.x = s.sx + Math.sin(s.t*2.4) * (s.fromSky?9:4);
-s.y += (s.fromSky?130:105) * dt;
+s.y += (s.spd || (s.fromSky?130:105)) * dt;
 saveProgress(){},
 saveProgress: value => saveUnlocked(value),
 saveUnlockAll(){},
@@ -3891,9 +3919,10 @@ sp.set(X, Y, Z).project(view.camera);
 sparkle(W / 2 + Math.sin(i * 2.3) * 330, 70 + Math.cos(i * 1.7) * 40, 9 * Math.sin(k * Math.PI), Math.sin(k * Math.PI));
 sparkle(px + 40 + i * 120, py + 20 + (i % 2) * 30, 10 * Math.sin(k * Math.PI), Math.sin(k * Math.PI));
 spawnSun(world, p.cx + rand(world.rng,-14,14), p.fy - (small ? 46 : 88), p.fy-30, false, small ? 25 : 50);
-spawnSun(world, rand(world.rng,LX+30, LX+COLS*CW-30), -30, rand(world.rng,LY+60, LY+ROWS*CH-40), true);
+spawnSun(world, rand(world.rng, LX+30, LX+COLS*CW-30), -30, rand(world.rng, tyLo, LY+ROWS*CH-40), true, value, ore);
 spawnZombie(world, e.type);
 spawned++;
+spd: ore === 'gem' ? 200 : (fromSky ? 130 : 105) });
 speed: def.speed * rand(world.rng,0.92,1.08),
 splat(){ this.noise(0.07, 0.13, 900); this.tone(190, 90, 0.07, 'sine', 0.1); },
 spots.forEach(([x, z], i) => {
@@ -4233,7 +4262,7 @@ world.sun = startSun; world.sunFlash = 0;
 world.sunFlash = 0.35;
 world.sunFlash = 0.5;
 world.sunFlash = 0.5;
-world.suns.push({ x, y, ty, value: value || 50, life:10, state:'fall', t:0, fromSky, sx:x, ft:0 });
+world.suns.push({ x, y, ty, value: value || 50, life:10, state:'fall', t:0, fromSky, sx:x, ft:0,
 world.suns.splice(i,1);
 world.t += dt;
 world.t = -3.2;
@@ -4910,6 +4939,7 @@ z.x = z.toX; z.state = 'walk'; z.poleLost = true;
 }
 }
 }
+}
 } catch(e){
 } catch(e){ pixelOK = false; }
 } catch(e){ return 'high'; }
@@ -4983,6 +5013,8 @@ z.x = z.toX; z.state = 'walk'; z.poleLost = true;
 }) };
 }) };
 }) };
+}) };
+}) };
 }));
 }));
 });
@@ -5027,6 +5059,7 @@ z.x = z.toX; z.state = 'walk'; z.poleLost = true;
 }, centered([
 }, {passive:false});
 }, {passive:false});
+};
 };
 };
 };

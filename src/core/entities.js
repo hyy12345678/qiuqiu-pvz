@@ -42,8 +42,12 @@ export function removePlant(world, p){
   if(i>=0) world.plants.splice(i,1);
 }
 
-export function spawnSun(world, x,y,ty,fromSky,value){
-  world.suns.push({ x, y, ty, value: value || 50, life:10, state:'fall', t:0, fromSky, sx:x, ft:0 });
+// E33：ore 是"载体"档位（coal/iron/gem），收进资源栏仍然记为阳光。
+// spd 是下落速度：钻石快落 1.5 倍（奖励要抢才有感觉），其余按旧值。
+export function spawnSun(world, x, y, ty, fromSky, value, ore){
+  world.suns.push({ x, y, ty, value: value || 50, life:10, state:'fall', t:0, fromSky, sx:x, ft:0,
+    ore: ore || null,
+    spd: ore === 'gem' ? 200 : (fromSky ? 130 : 105) });
 }
 
 export function explode(world, x, row, big){

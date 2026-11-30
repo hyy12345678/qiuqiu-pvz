@@ -1,6 +1,6 @@
 // 小件模型：小推车、各类弹丸、阳光。全部是方块。
 import { AdditiveBlending, BoxGeometry, Color, Group, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three';
-import { layers, noise, sprite, centered } from './pixels.js';
+import { layers, noise, spots, sprite, centered } from './pixels.js';
 
 const PI = Math.PI;
 
@@ -31,6 +31,32 @@ export function sunBuild(rig){
   rig.pivot('cube', 'root');
   rig.box('cube', 'e', [10, 10, 10], [0, 0, 0], SUN_FACE);
 }
+
+// E33：天降矿石。造型同阳光（旋转方块），贴图是三档矿石：
+// 煤（黑底深斑）、铁（米色底褐斑）、钻石（青底白十字光斑）。纹样原创。
+const COAL_FACE = { key: 'ore:coal', paint: layers(noise('#2e2e32', 0.15), spots('#141418', 6, 2), (p, w, h) => {
+  p.rect(0, 0, w, 1, '#44444a'); p.rect(0, 0, 1, h, '#44444a');
+}) };
+const IRON_FACE = { key: 'ore:iron', paint: layers(noise('#a89880', 0.1), spots('#d8b890', 5, 1), (p, w, h) => {
+  p.rect(0, 0, w, 1, '#c8b498'); p.rect(0, 0, 1, h, '#c8b498');
+}) };
+const GEM_FACE = { key: 'ore:gem', paint: layers(noise('#6fd8d4', 0.12), sprite([
+  '....w....',
+  '....w....',
+  '.w.www.w.',
+  '..wwwww..',
+  '.w.www.w.',
+  '....w....',
+  '....w....',
+], { w: '#eafffe' })) };
+export function oreBuild(ore){
+  return rig => {
+    const face = ore === 'coal' ? COAL_FACE : ore === 'iron' ? IRON_FACE : GEM_FACE;
+    rig.pivot('cube', 'root');
+    rig.box('cube', 'm', [10, 10, 10], [0, 0, 0], { all: face });
+  };
+}
+export const ORE_BUILDS = { coal: oreBuild('coal'), iron: oreBuild('iron'), gem: oreBuild('gem') };
 
 // ---- 弹丸：每种类型一个原型，飞行中的每颗弹丸 clone 原型（共享几何与材质）----
 function basic(hex, k = 1, add = false){

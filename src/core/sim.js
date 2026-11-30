@@ -105,8 +105,19 @@ function stepSpawns(world, dt){
         const lo = SUN_EARLY[0] + (SUN_LATE[0] - SUN_EARLY[0]) * k;
         const hi = SUN_EARLY[1] + (SUN_LATE[1] - SUN_EARLY[1]) * k;
         world.skyTimer = rand(world.rng, lo, hi);
+        // E33：天降不再是一律 50 的太阳，而是方块游戏的掉落物——煤 25（一半）、
+        // 铁 50（三成半）、钻石 100（一成半）。期望值约 45，比原来略紧（向日葵地位略升）。
+        // 钻石只落后排三行且快落 1.5 倍：奖励落在僵尸堆里，捡它要冒风险、要反应。
+        // 经济属于战斗随机流：档位、落点、行深共用 world.rng。
+        const roll = world.rng();
+        let ore, value;
+        if(roll < 0.15){ ore = 'gem'; value = 100; }
+        else if(roll < 0.5){ ore = 'iron'; value = 50; }
+        else { ore = 'coal'; value = 25; }
         // 落点决定落地时刻与可点击位置，属于战斗可见状态，不能交给表现流
-        spawnSun(world, rand(world.rng,LX+30, LX+COLS*CW-30), -30, rand(world.rng,LY+60, LY+ROWS*CH-40), true);
+        const deep = ore === 'gem';
+        const tyLo = deep ? LY + (ROWS - 3) * CH + 20 : LY + 60;
+        spawnSun(world, rand(world.rng, LX+30, LX+COLS*CW-30), -30, rand(world.rng, tyLo, LY+ROWS*CH-40), true, value, ore);
       }
     }
   }
@@ -501,7 +512,7 @@ function stepSuns(world, dt){
     const s = world.suns[i];
     s.t += dt;
     if(s.state==='fall'){
-      s.y += (s.fromSky?130:105) * dt;
+      s.y += (s.spd || (s.fromSky?130:105)) * dt;   // E33：钻石快落，速度随档位存在实体上
       s.x = s.sx + Math.sin(s.t*2.4) * (s.fromSky?9:4);
       if(s.y >= s.ty){ s.y = s.ty; s.state='idle'; s.t=0; }
     } else if(s.state==='idle'){

@@ -309,14 +309,16 @@ test('不变量7 夜战：开局补偿 +100 阳光、8 秒提示倒计时自行�
   assert.ok(G.visual.nightHint <= 0, '提示应自行结束');
   assert.strictEqual(G.suns.length, 0, '夜间全程不掉天降阳光');
 
-  // 对照：白天照常掉太阳
+  // 对照：白天照常掉矿石（E33 起天降是三档矿石，不再一律 50）
   assert.ok(!LEVELS[0].night, '第 1 关应为白天');
   reset(0);
   G.skyTimer = 0.5;
   step(1);
   const sky = G.suns.filter(s => s.fromSky);
-  assert.strictEqual(sky.length, 1, '白天计时器到期应掉下一份阳光');
-  assert.strictEqual(sky[0].value, 50, '每份阳光值 50');
+  assert.strictEqual(sky.length, 1, '白天计时器到期应掉下一份矿石');
+  const byValue = { 25: 'coal', 50: 'iron', 100: 'gem' };
+  assert.ok(byValue[sky[0].value], `矿石价值应为 25/50/100 之一，实际 ${sky[0].value}`);
+  assert.strictEqual(sky[0].ore, byValue[sky[0].value], '档位与价值应一致');
   assert.ok(G.skyTimer > 4, `掉落后应重新排期 4.5~6.5 秒，实际 ${G.skyTimer}`);
 });
 

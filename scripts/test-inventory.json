@@ -125,6 +125,10 @@
       "count": 12
     },
     {
+      "path": "tests/sky-ore.test.mjs",
+      "count": 4
+    },
+    {
       "path": "tests/sky-sun-rhythm.test.mjs",
       "count": 3
     },
@@ -157,7 +161,7 @@
       "count": 6
     }
   ],
-  "total": 248,
+  "total": 252,
   "covered": [
     "tests/actions.test.mjs",
     "tests/fingerprint.test.mjs",
@@ -188,6 +192,7 @@
     "tests/scenario-scenes.test.mjs",
     "tests/screen-spawn-rhythm.test.mjs",
     "tests/sim-invariants.test.mjs",
+    "tests/sky-ore.test.mjs",
     "tests/sky-sun-rhythm.test.mjs",
     "tests/test-inventory.test.mjs",
     "tests/waves.test.mjs",

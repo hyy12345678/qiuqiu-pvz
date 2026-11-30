@@ -12,7 +12,7 @@
 <body>
 <canvas id="game"></canvas>
 <script>
-/* build: v0.1.0 pretty · src 70648b3d */
+/* build: v0.1.0 pretty · src 673c37e8 */
 "use strict";
 (() => {
   // src/core/rng.js
@@ -1224,7 +1224,7 @@
     ribbon(W / 2, py + 8, 240, 40, "操 作 说 明", { color: "green", size: 22 });
     const lines = [
       ["🖱", "支持鼠标和触屏（平板/手机）操作"],
-      ["☀", "点击天上掉落的阳光或向日葵产出的阳光，收集阳光资源"],
+      ["⛏", "天上会掉矿石：煤 25 · 铁 50 · 钻石 100，点击收集（钻石落得快，还爱落在僵尸堆里）"],
       ["🌱", "点上方卡片选植物，再点草坪格子种下（再点一次卡片取消）"],
       ["⌨", "数字键 1-8 可快速选卡，P 暂停，Esc 取消，M 切音乐"],
       ["⛏", "铲子可以移除已种下的植物（点铲子后再点植物）"],
@@ -2076,8 +2076,21 @@
     const i = world.plants.indexOf(p);
     if (i >= 0) world.plants.splice(i, 1);
   }
-  function spawnSun(world, x, y, ty, fromSky, value) {
-    world.suns.push({ x, y, ty, value: value || 50, life: 10, state: "fall", t: 0, fromSky, sx: x, ft: 0 });
+  function spawnSun(world, x, y, ty, fromSky, value, ore) {
+    world.suns.push({
+      x,
+      y,
+      ty,
+      value: value || 50,
+      life: 10,
+      state: "fall",
+      t: 0,
+      fromSky,
+      sx: x,
+      ft: 0,
+      ore: ore || null,
+      spd: ore === "gem" ? 200 : fromSky ? 130 : 105
+    });
   }
   function explode(world, x, row, big) {
     world.visual.shake = Math.max(world.visual.shake, big ? 0.55 : 0.4);
@@ -2501,7 +2514,21 @@
           const lo = SUN_EARLY[0] + (SUN_LATE[0] - SUN_EARLY[0]) * k;
           const hi = SUN_EARLY[1] + (SUN_LATE[1] - SUN_EARLY[1]) * k;
           world.skyTimer = rand(world.rng, lo, hi);
-          spawnSun(world, rand(world.rng, LX + 30, LX + COLS * CW - 30), -30, rand(world.rng, LY + 60, LY + ROWS * CH - 40), true);
+          const roll = world.rng();
+          let ore, value;
+          if (roll < 0.15) {
+            ore = "gem";
+            value = 100;
+          } else if (roll < 0.5) {
+            ore = "iron";
+            value = 50;
+          } else {
+            ore = "coal";
+            value = 25;
+          }
+          const deep = ore === "gem";
+          const tyLo = deep ? LY + (ROWS - 3) * CH + 20 : LY + 60;
+          spawnSun(world, rand(world.rng, LX + 30, LX + COLS * CW - 30), -30, rand(world.rng, tyLo, LY + ROWS * CH - 40), true, value, ore);
         }
       }
     }
@@ -2908,7 +2935,7 @@
       const s = world.suns[i];
       s.t += dt;
       if (s.state === "fall") {
-        s.y += (s.fromSky ? 130 : 105) * dt;
+        s.y += (s.spd || (s.fromSky ? 130 : 105)) * dt;
         s.x = s.sx + Math.sin(s.t * 2.4) * (s.fromSky ? 9 : 4);
         if (s.y >= s.ty) {
           s.y = s.ty;
@@ -34513,6 +34540,31 @@ void main() {
     rig.pivot("cube", "root");
     rig.box("cube", "e", [10, 10, 10], [0, 0, 0], SUN_FACE);
   }
+  var COAL_FACE = { key: "ore:coal", paint: layers(noise("#2e2e32", 0.15), spots("#141418", 6, 2), (p, w, h) => {
+    p.rect(0, 0, w, 1, "#44444a");
+    p.rect(0, 0, 1, h, "#44444a");
+  }) };
+  var IRON_FACE = { key: "ore:iron", paint: layers(noise("#a89880", 0.1), spots("#d8b890", 5, 1), (p, w, h) => {
+    p.rect(0, 0, w, 1, "#c8b498");
+    p.rect(0, 0, 1, h, "#c8b498");
+  }) };
+  var GEM_FACE = { key: "ore:gem", paint: layers(noise("#6fd8d4", 0.12), sprite([
+    "....w....",
+    "....w....",
+    ".w.www.w.",
+    "..wwwww..",
+    ".w.www.w.",
+    "....w....",
+    "....w...."
+  ], { w: "#eafffe" })) };
+  function oreBuild(ore) {
+    return (rig) => {
+      const face = ore === "coal" ? COAL_FACE : ore === "iron" ? IRON_FACE : GEM_FACE;
+      rig.pivot("cube", "root");
+      rig.box("cube", "m", [10, 10, 10], [0, 0, 0], { all: face });
+    };
+  }
+  var ORE_BUILDS = { coal: oreBuild("coal"), iron: oreBuild("iron"), gem: oreBuild("gem") };
   function basic(hex2, k = 1, add = false) {
     const c = new Color(hex2).multiplyScalar(k);
     return new MeshBasicMaterial({ color: c, transparent: add, blending: add ? AdditiveBlending : 1, depthWrite: !add });
@@ -35501,7 +35553,7 @@ void main() {
     const rig = createRig();
     const src = kind === "plant" ? PLANT_MODELS[type] : kind === "zombie" ? ZOMBIE_MODELS[type] : kind === "debris" ? DEBRIS_MODELS[type] : null;
     if (kind === "mower") mowerBuild(rig);
-    else if (kind === "sun") sunBuild(rig);
+    else if (kind === "sun") (ORE_BUILDS[type] || sunBuild)(rig);
     else if (src) src.build(rig);
     else throw new Error("未知模型 " + key);
     t = rig.finish();
@@ -35727,14 +35779,15 @@ void main() {
       if (pea.type === "fire") fx.light(X, Y, Z, "#ff8a2a", 2.5, 1.6);
     }
     const sunViews = /* @__PURE__ */ new Map();
-    const sunTpl = () => template("sun", "sun");
+    const ORE_HALO = { coal: "#c8c8c0", iron: "#ffd060", gem: "#8ff4ec" };
+    const sunTpl = (s) => template("sun", s.ore || "sun");
     const flyTarget = new Vector3();
     function makeSun(s) {
-      const inst = instantiate(sunTpl());
+      const inst = instantiate(sunTpl(s));
       const g2 = new Group();
       g2.add(inst.root);
       if (haloTex) {
-        const h = haloMesh(haloTex, "#ffd060", 0.7, 1.1);
+        const h = haloMesh(haloTex, ORE_HALO[s.ore] || "#ffd060", 0.7, 1.1);
         h.position.z = -0.05;
         g2.add(h);
       }
@@ -35750,7 +35803,7 @@ void main() {
       const lift = 0.35;
       const X = toX(s.state === "fly" ? s.x : s.x), groundY = (s.ty - s.y) * PX + lift;
       v.pos.set(X, Math.max(lift, groundY), Math.max(-0.5, Math.min(LAWN_D + 0.5, tyZ)));
-      let scale = s.value && s.value < 50 ? 0.72 : 1, alpha = 1;
+      let scale = s.value && s.value < 50 ? 0.72 : s.ore === "gem" ? 1.15 : 1, alpha = 1;
       if (s.state === "fly") {
         const k = 1 - Math.pow(1 - Math.min(1, s.ft || 0), 2);
         screenPoint(46, 42, 5, flyTarget);

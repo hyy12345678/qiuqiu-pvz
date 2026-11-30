@@ -16,7 +16,7 @@ import { toX, rowZ, heightIn, rowOfY, PX, ROW_D, LAWN_D } from './coords.js';
 import { createRig, instantiate, resetPose } from './rig.js';
 import { PLANT_MODELS } from './plants.js';
 import { ZOMBIE_MODELS, DEBRIS_MODELS } from './zombies.js';
-import { mowerBuild, sunBuild, buildPeaProtos, haloMesh } from './props.js';
+import { mowerBuild, sunBuild, buildPeaProtos, haloMesh, ORE_BUILDS } from './props.js';
 import { createEnvironment } from './environment.js';
 import { CAMERA } from './camera.js';
 import { createCloud, createFx, parseCss } from './fx.js';
@@ -43,7 +43,7 @@ export function template(kind, type){
   const rig = createRig();
   const src = kind === 'plant' ? PLANT_MODELS[type] : kind === 'zombie' ? ZOMBIE_MODELS[type] : kind === 'debris' ? DEBRIS_MODELS[type] : null;
   if(kind === 'mower') mowerBuild(rig);
-  else if(kind === 'sun') sunBuild(rig);
+  else if(kind === 'sun') (ORE_BUILDS[type] || sunBuild)(rig);   // E33：天降矿石各有模板，向日葵的阳光走旧太阳
   else if(src) src.build(rig);
   else throw new Error('未知模型 ' + key);
   t = rig.finish();
@@ -253,13 +253,15 @@ export function createWorldView(opts = {}){
 
   // ---- 阳光 ----
   const sunViews = new Map();
-  const sunTpl = () => template('sun', 'sun');
+  // E33：天降矿石的光晕与缩放随档位——煤灰白、铁金、钻石青且大一圈
+  const ORE_HALO = { coal: '#c8c8c0', iron: '#ffd060', gem: '#8ff4ec' };
+  const sunTpl = s => template('sun', s.ore || 'sun');
   const flyTarget = new Vector3();
   function makeSun(s){
-    const inst = instantiate(sunTpl());
+    const inst = instantiate(sunTpl(s));
     const g = new Group(); g.add(inst.root);
     if(haloTex){
-      const h = haloMesh(haloTex, '#ffd060', 0.7, 1.1);
+      const h = haloMesh(haloTex, ORE_HALO[s.ore] || '#ffd060', 0.7, 1.1);
       h.position.z = -0.05;
       g.add(h);
     }
@@ -272,7 +274,7 @@ export function createWorldView(opts = {}){
     const lift = 0.35;
     const X = toX(s.state === 'fly' ? s.x : s.x), groundY = (s.ty - s.y) * PX + lift;
     v.pos.set(X, Math.max(lift, groundY), Math.max(-0.5, Math.min(LAWN_D + 0.5, tyZ)));
-    let scale = s.value && s.value < 50 ? 0.72 : 1, alpha = 1;
+    let scale = s.value && s.value < 50 ? 0.72 : s.ore === 'gem' ? 1.15 : 1, alpha = 1;   // E33：煤小、钻石大一圈
     if(s.state === 'fly'){
       const k = 1 - Math.pow(1 - Math.min(1, s.ft || 0), 2);
       screenPoint(46, 42, 5, flyTarget);   // 与 hud.js 的 SUN_TARGET 对齐（阳光盒里的太阳图标）

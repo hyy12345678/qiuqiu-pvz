@@ -5,7 +5,7 @@ import { rand, randi } from './util.js';
 import { PLANTS } from './data/plants.js';
 import { ZTYPES } from './data/zombies.js';
 import { isNight } from './world.js';
-import { addDirtPuff, addPaperShreds } from './particles.js';
+import { addDirtPuff, addLeafBurst, addPaperShreds } from './particles.js';
 
 export function cellCX(c){ return LX + c*CW + CW/2; }
 export function cellFY(r){ return LY + (r+1)*CH - 6; }
@@ -133,6 +133,37 @@ export function damageZombie(world, z, d, pierce){
   return true;
 }
 
+// E31：炸弹僵尸引爆。用自己的命换 3×3 格植物——坚果也无豁免（它不是靠数值挡的东西）。
+// 友军伤害与樱桃同路（穿透）：附近 1.1 格内的僵尸一并结算，
+// 「把它的爆点引到啃墙的僵尸堆里」由此成为一条真实战术。
+// 自身转 dying 而不计 killed：这不是玩家的击杀。焦痕会触发渲染层的灰烬化。
+export function explodeBomber(world, z){
+  world.visual.shake = Math.max(world.visual.shake, 0.5);
+  world.visual.flash = Math.max(world.visual.flash, 0.25);
+  world.ports.sound('boom');
+  world.visual.decals.push({ x: z.x, fy: LY + z.row*CH + CH/2, ttl:5, max:5, r:80 });
+  for(let i=0;i<38;i++){
+    const a = rand(world.fxRng,0,TAU), sp = rand(world.fxRng,40,280);
+    world.visual.parts.push({ x: z.x, y: LY+z.row*CH+CH/2, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp-70, g:240,
+      life:rand(world.fxRng,0.3,0.8), max:0.8, size:rand(world.fxRng,3,9),
+      color:['#fff3b0','#ffdf6e','#ff9a2e','#7fb04a'][randi(world.fxRng,0,3)] });
+  }
+  const col = Math.floor((z.x - LX)/CW);
+  for(let r=z.row-1;r<=z.row+1;r++){
+    for(let c=col-1;c<=col+1;c++){
+      const p = world.grid[r] && world.grid[r][c];
+      if(p){ addLeafBurst(world, p.cx, p.fy-30); removePlant(world, p); }
+    }
+  }
+  for(const z2 of world.zombies){
+    if(z2 === z || z2.state === 'dying') continue;
+    if(Math.abs(z2.row - z.row) <= 1 && Math.abs(z2.x - z.x) < 110){
+      damageZombie(world, z2, 1200, true);   // 友军伤害与樱桃同路
+    }
+  }
+  z.state = 'dying'; z.deathT = 0;
+}
+
 export function spawnZombie(world, type){
   const def = ZTYPES[type];
   let row = randi(world.rng,0,ROWS-1);
@@ -149,6 +180,7 @@ export function spawnZombie(world, type){
     state:'walk', animT: rand(world.fxRng,0,TAU), eatT:0, slowT:0,
     poleLost:false, vt:0, fromX:0, toX:0, vy:0, deathT:0, eatPlant:null, dustT:0,
     fireT:0,            // E30：射手的放箭冷却（别的僵尸恒为 0，不参与任何分支）
+    fuseT:0,            // E31：炸弹的引信倒计时（同上，只有 bomber 分支读它）
     paper: type==='newspaper' ? ZTYPES.newspaper.acc : 0, angry:false,
     screen: !!def.screen, screenHitT: 0,
   });

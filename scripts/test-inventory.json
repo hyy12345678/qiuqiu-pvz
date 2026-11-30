@@ -145,11 +145,15 @@
       "count": 10
     },
     {
+      "path": "tests/zombie-bomber.test.mjs",
+      "count": 8
+    },
+    {
       "path": "tests/zombie-screen.test.mjs",
       "count": 6
     }
   ],
-  "total": 232,
+  "total": 240,
   "covered": [
     "tests/actions.test.mjs",
     "tests/fingerprint.test.mjs",
@@ -185,6 +189,7 @@
     "tests/waves.test.mjs",
     "tests/world-isolation.test.mjs",
     "tests/zombie-archer.test.mjs",
+    "tests/zombie-bomber.test.mjs",
     "tests/zombie-screen.test.mjs"
   ],
   "browser": [

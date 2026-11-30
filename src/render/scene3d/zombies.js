@@ -21,6 +21,9 @@ const LOOKS = {
   // E30：射手僵尸。白骨配色：它靠站位不靠肉度存在，脸必须一眼认出"这不是啃人的那种"。
   // skull 走骷髅脸（黑眼窝、无发），皮肤色由 L.skin 参数化进 humanoid。
   archer:    { coat: '#7d7a6a', pants: '#5a5850', tie: null, shirt: '#ded9c8', skin: '#e6e2d2', skull: true },
+  // E31：炸弹僵尸。非人形：四条短腿 + 高方身 + 方头，苔绿底色 + 深色斑块。
+  // 造型与脸都是原创纹样，不复刻任何既有像素画。
+  bomber:    { skin: '#4f9a3a', spot: '#2f6e22' },
 };
 
 // ---- 贴图 ----
@@ -185,6 +188,32 @@ export function buildBow(rig, pv){
   rig.box(pv, 'm', [0.8, 0.7, 0.7], [-3.1, 0, 0], '#9aa0a8');                          // 箭头
   rig.box(pv, 'm', [1.1, 1.1, 0.4], [3.0, 0, 0], '#d8d4c4');                           // 尾羽
 }
+
+// E31：炸弹僵尸的躯体。四条短腿（对角成对摆动）、高方身、大方头；
+// 贴图是苔绿噪点 + 深色斑块，脸是原创的方眼 + 下垂嘴角。
+function buildBomber(rig, L){
+  const skin = layers(noise(L.skin, 0.12), spots(L.spot, 6, 1));
+  const face = layers(noise(L.skin, 0.12), spots(L.spot, 4, 1), sprite([
+    '.........',
+    '.kk...kk.',
+    '.kk...kk.',
+    '.........',
+    '...kkk...',
+    '..kkkkk..',
+    '..k.k.k..',
+    '.........',
+  ], { k: '#1c2414' }));
+  rig.pivot('hips', 'root', [0, 5, 0]);
+  rig.pivot('legFL', 'hips', [1.6, 0, 2.2]);
+  rig.pivot('legFR', 'hips', [1.6, 0, -2.2]);
+  rig.pivot('legBL', 'hips', [-1.6, 0, 2.2]);
+  rig.pivot('legBR', 'hips', [-1.6, 0, -2.2]);
+  for(const n of ['legFL', 'legFR', 'legBL', 'legBR']) rig.box(n, 'm', [2.4, 5, 2.4], [0, -2.5, 0], skin);
+  rig.pivot('torso', 'hips', [0, 0, 0], [0, 0, 0.06]);     // 身体微微前倾：它是一门冲向目标的炮
+  rig.stand('torso', 'm', [7.5, 13, 5], [0, 6.5, 0], { all: skin });
+  rig.pivot('head', 'torso', [0, 13, 0], [0, 0, 0.08]);
+  rig.stand('head', 'm', [8.5, 8.5, 8.5], [0, 4.2, 0], { front: face, near: skin, far: skin, top: skin, back: skin, bottom: L.spot });
+}
 const FLAG_TEX = { key: 'flagcloth', paint: (p, w, h, R) => {
   const r = hex('#c82a30');
   for(let y = 0; y < h; y++) for(let x = 0; x < w; x++) p.px(x, y, shade(r, 0.9 + R() * 0.15));
@@ -194,6 +223,8 @@ const FLAG_TEX = { key: 'flagcloth', paint: (p, w, h, R) => {
 function zombieBuild(type){
   return rig => {
     const L = LOOKS[type];
+    // E31：炸弹僵尸不是人形骨架——四条短腿的方块躯体，姿态由 bomberPose 整条自带
+    if(type === 'bomber'){ buildBomber(rig, L); return; }
     humanoid(rig, type, L);
     if(type === 'cone'){ rig.pivot('acc', 'hat'); buildCone(rig, 'acc'); }
     if(type === 'bucket'){ rig.pivot('acc', 'hat', [0, -1, 0]); buildBucket(rig, 'acc'); }
@@ -222,12 +253,53 @@ function zombieBuild(type){
 
 // ---- 动画 ----
 const ANGRY = new Color(1.15, 0.62, 0.55), FROZEN = new Color(0.62, 0.85, 1.25), ASH = new Color(0.12, 0.11, 0.1);
+// E31：炸弹僵尸的姿态。走路四腿对角摆、引信期膨胀白闪（进度从 fuseT 推导，不加渲染字段）、
+// 死亡灰烬化压扁沉地。env.tint / env.fade 的语义与通用分支一致。
+const BOMB_FLASH = new Color(1, 1, 1);
+function bomberPose(inst, z, t, env){
+  const pv = inst.pv;
+  const st = z.state;
+  const ph = (z.animT || 0) * 3.2;
+  const sw = Math.sin(ph);
+  pv.legFL.rotation.z = sw * 0.42; pv.legBR.rotation.z = sw * 0.42;
+  pv.legFR.rotation.z = -sw * 0.42; pv.legBL.rotation.z = -sw * 0.42;
+  pv.hips.position.y += Math.abs(sw) * 0.02;
+  pv.head.rotation.y = Math.sin(t * 1.9 + (z.row || 0)) * 0.1;      // 四下张望
+  pv.head.rotation.x = Math.sin(t * 1.3) * 0.05;
+  if(st === 'fuse'){
+    // 越接近起爆：膨胀越大、白闪越亮。k 从 fuseT（1.5 → 0）推导，倒计时本身就是模拟层状态。
+    const k = 1 - Math.max(0, Math.min(1, (z.fuseT || 0) / 1.5));
+    const pulse = 0.5 + 0.5 * Math.sin(t * 28);
+    inst.root.scale.set(1 + k * 0.16 + pulse * k * 0.08, 1 + k * 0.2, 1 + k * 0.16 + pulse * k * 0.08);
+    const c = 1 + pulse * (0.5 + k * 1.5);
+    BOMB_FLASH.setRGB(c, c, c);
+    env.tint = BOMB_FLASH;
+    pv.legFL.rotation.z = sw * 0.1; pv.legBR.rotation.z = sw * 0.1;   // 不再迈步，原地发抖
+    pv.legFR.rotation.z = -sw * 0.1; pv.legBL.rotation.z = -sw * 0.1;
+  }
+  if(st === 'dying'){
+    const k = Math.min(1, (z.deathT || 0) / 0.95);
+    if(env.ash){
+      // 自爆：焦痕会让渲染层把它标成灰烬——压扁、变黑、沉入地面
+      inst.root.scale.set(1 + k * 0.1, Math.max(0.05, 1 - Math.max(0, k - 0.25) * 1.5), 1 + k * 0.1);
+      env.tint = ASH;
+    } else {
+      const fall = pulse(Math.min(1, k * 1.6));
+      inst.root.rotation.z = fall * 1.45;
+      inst.root.position.y = -Math.max(0, k - 0.75) * 0.6;
+    }
+    env.fade = k > 0.7 ? Math.max(0, 1 - (k - 0.7) / 0.3) : 1;
+  }
+}
+
 function zombieAnimate(inst, z, t, env){
   const pv = inst.pv;
   const def = ZTYPES[z.type] || ZTYPES.normal;
   const ph = (z.animT || 0) * (z.angry ? 4.6 : 3.4);
   const st = z.state;
   const sw = Math.sin(ph), cw = Math.cos(ph);
+  // E31：炸弹僵尸不是人形骨架，姿态整条自带，不走通用分支
+  if(z.type === 'bomber'){ bomberPose(inst, z, t, env); return; }
   // 走路：方块人式的大幅甩腿，双臂前伸
   let legA = 0.5, armBase = 1.45;
   if(z.type === 'newspaper' && !z.angry){ legA = 0.3; armBase = 1.0; }

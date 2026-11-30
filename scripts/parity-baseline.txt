@@ -26,6 +26,9 @@
 '.........',
 '.........',
 '.........',
+'.........',
+'.........',
+'.........',
 '.........', '.........', 'ggggggggg', 'g...gg..g', 'ggggggggg',
 '..........',
 '..........',
@@ -40,6 +43,7 @@
 '....k....',
 '....k....',
 '...hhhhh',
+'...kkk...',
 '...mmm...',
 '...pp...',
 '...ss...',
@@ -47,8 +51,10 @@
 '...y..y...',
 '...y..y...',
 '..hhhhhh',
+'..k.k.k..',
 '..kkk..',
 '..kkkbk....',
+'..kkkkk..',
 '..kkkkk..',
 '..m...m..',
 '..owwyyo..',
@@ -58,6 +64,8 @@
 '..pppp..',
 '.bbb..bb.',
 '.bk.kb.',
+'.kk...kk.',
+'.kk...kk.',
 '.kk...kk.',
 '.kk...kk.',
 '.kk...kk.',
@@ -114,6 +122,7 @@
 : type==='spore' ? ['#dcc0f0','#b478e0']
 AdditiveBlending, AmbientLight, BackSide, BoxGeometry, BufferGeometry, Color, CylinderGeometry, DirectionalLight,
 AdditiveBlending, BufferGeometry, Color, DynamicDrawUsage, Float32BufferAttribute, Group, Mesh,
+BOMB_FLASH.setRGB(c, c, c);
 Box3, Group, HalfFloatType, NeutralToneMapping, PCFShadowMap, PerspectiveCamera,
 BoxGeometry, BufferGeometry, Color, Euler, Float32BufferAttribute, Group, Matrix4, Mesh, PlaneGeometry, Quaternion, Vector3,
 CSS_CACHE.set(s, v);
@@ -153,7 +162,7 @@ ZOMBIE_MODELS[type].animate(inst, { type, row: 0, x: 0, state: 'walk', animT: 0.
 ZOMBIE_MODELS[z.type] ? ZOMBIE_MODELS[z.type].animate(v.inst, z, t, e) : ZOMBIE_MODELS.normal.animate(v.inst, z, t, e);
 ['plant', 'qiuqiu', 3.6, 6.5, 1.35], ['plant', 'tiga', 0.4, 4.9, 1.1], ['plant', 'cherry', 2.25, 7.1, 1.0],
 ['plant', 'sunflower', 0.9, 6.3, 1.25], ['plant', 'peashooter', 1.75, 6.55, 1.2], ['plant', 'wallnut', 2.6, 6.2, 1.15],
-['zombie', 'archer', 4.7, 5.3, 1.05], ['zombie', 'screen', 5.6, 6.4, 1.05], ['zombie', 'newspaper', 6.6, 6.0, 1.05], ['zombie', 'bucket', 7.4, 6.6, 1.1],
+['zombie', 'archer', 4.7, 5.3, 1.05], ['zombie', 'bomber', 4.4, 7.3, 0.9], ['zombie', 'screen', 5.6, 6.4, 1.05], ['zombie', 'newspaper', 6.6, 6.0, 1.05], ['zombie', 'bucket', 7.4, 6.6, 1.1],
 ['zombie', 'cone', 8.3, 6.1, 1.1], ['zombie', 'normal', 9.1, 6.7, 1.15], ['zombie', 'flag', 8.9, 5.0, 1.0],
 ['⌨', '数字键 1-8 可快速选卡，P 暂停，Esc 取消，M 切音乐'],
 ['☀', '点击天上掉落的阳光或向日葵产出的阳光，收集阳光资源'],
@@ -166,6 +175,7 @@ ZOMBIE_MODELS[z.type] ? ZOMBIE_MODELS[z.type].animate(v.inst, z, t, e) : ZOMBIE_
 ['🏹', '射手僵尸：停在远处朝植物放箭，用坚果墙挡箭'],
 ['👦', '球球是核心输出：加特林扫射，还有概率发射范围导弹'],
 ['💣', '樱桃炸弹 / 土豆雷威力巨大，但土豆雷需要时间成长'],
+['💣', '炸弹僵尸：靠近植物会自爆！提前打爆它，或铲掉植物拆引信'],
 ['📰', '报纸僵尸：打掉报纸它会暴怒加速冲过来！'],
 ['🔥', '火炬树桩能让穿过的豌豆变成双倍伤害的火豌豆'],
 ['🖱', '支持鼠标和触屏（平板/手机）操作'],
@@ -182,6 +192,7 @@ ZOMBIE_MODELS[z.type] ? ZOMBIE_MODELS[z.type].animate(v.inst, z, t, e) : ZOMBIE_
 ], { h: HAIR, w: '#ffffff', k: '#3a2210', m: '#b03a24', r: '#ffa0a0' })) };
 ], { k: '#140a04', w: '#ffffff', m: '#2a1004', r: '#ff8fa0' })) };
 ], { k: '#1a0a02' }, -1)) };
+], { k: '#1c2414' }));
 ], { k: '#1e2a14', w: '#f3f0cf', b: '#3a3a28', d: SKIN_D }), L.glasses ? sprite([
 ], { k: '#26241e' })) };
 ], { k: '#3a1a14', w: '#f0ead0' })) });
@@ -280,6 +291,11 @@ bindCanvas(cv);
 bindInput({
 bloom.enabled = !low;
 blue: { top: '#9ad4ff', mid: '#3a8ad8', bot: '#1f5aa0', lip: '#0c2a58', ink: '#061838' },
+bomber: '炸弹僵尸来了！它靠近植物会自爆，快提前打爆它！',
+bomber: '靠近植物会自爆，提前打爆它',
+bomber: [0.5, +2],
+bomber: { skin: '#4f9a3a', spot: '#2f6e22' },
+bomber:{ name:'炸弹僵尸', hp:200, acc:0, speed:18, bomber:true },
 boom(){ this.noise(0.6, 0.5, 320); this.tone(120, 32, 0.5, 'sine', 0.4); },
 booms.length = 0;
 booms.push({ g, core, ring, age: 0, radius, big });
@@ -397,6 +413,7 @@ color: ['#fff3b0','#ffdf6e','#ff9a2e','#ff5a2e','#9a9a92'][randi(world.fxRng,0,4
 color: opts.color || (opts.red ? 'red' : 'green'), t: uiTime,
 color: { value: new Color('#fff4d6') },
 color:['#ffdf6e','#ff9a2e','#ff5a2e','#9a9a92'][randi(world.fxRng,0,3)] });
+color:['#fff3b0','#ffdf6e','#ff9a2e','#7fb04a'][randi(world.fxRng,0,3)] });
 colors: [[0.36, 0.25, 0.14], [0.45, 0.33, 0.2]], additive: false });
 colors: [[1, 0.85, 0.4], [1, 0.55, 0.15], [1, 0.95, 0.7]] });
 colors: [[2.6, 1.5, 0.35], [2.4, 0.9, 0.18], [2.8, 2.0, 0.8]], additive: false });
@@ -427,6 +444,9 @@ const BANK_Y = 8, BANK_H = 88;
 const BASS = ['A2','F3','C3','G3','A2','F3','D3','E3'];
 const BATTLE_STATES = new Set(['play', 'won', 'lost']);
 const BLOCK = 0.5;
+const BOMBER_FUSE = 1.5;
+const BOMBER_TRIGGER = 70;
+const BOMB_FLASH = new Color(1, 1, 1);
 const BUCKET_TEX = { key: 'bucket', paint: (p, w, h, R) => {
 const CAMERA = {
 const CARD_X0 = 148, CARD_W = 60, CARD_H = 84, CARD_GAP = 6;
@@ -583,6 +603,7 @@ const a = hex(top), b = hex(bottom);
 const a = r() * PI * 2, h = 0.08 + r() * 0.9, R = 140;
 const a = rand(world.fxRng,0,TAU), sp = rand(world.fxRng,30,240);
 const a = rand(world.fxRng,0,TAU), sp = rand(world.fxRng,40, big?340:210);
+const a = rand(world.fxRng,0,TAU), sp = rand(world.fxRng,40,280);
 const accFrac = def.acc > 0 ? Math.max(0, z.acc === undefined ? def.acc : z.acc) / def.acc : 0;
 const active = ui.shovel;
 const afford = world.sun >= def.cost && s.cool <= 0;
@@ -642,6 +663,7 @@ const bw = 540, bh = 46, bx = W / 2 - bw / 2, by = 150;
 const bx = (i % 2 === 0) ? bx0 : bx1;
 const by = (i < 2) ? by0 : by1;
 const c = (col !== undefined) ? col : Math.floor((x - LX)/CW);
+const c = 1 + pulse * (0.5 + k * 1.5);
 const c = CAMERA[mode];
 const c = Math.floor((l.x - LX) / CW), r = Math.floor((l.y - LY) / CH);
 const c = Math.floor((p.x - LX)/CW), r = Math.floor((p.y - LY)/CH);
@@ -691,10 +713,12 @@ const ch = row[q];
 const check = inspectUseCard(world, slotIndex, row, col);
 const clouds = buildClouds(); group.add(clouds);
 const coat = hex(L.coat), shirt = hex(L.shirt);
+const col = Math.floor((z.x - LX)/CW);
 const col = k % 2, row = Math.floor(k / 2);
 const col = new Float32Array(n * 3);
 const col = y < h * 0.52 ? top : bot;
 const cols = type==='snow' ? ['#bfe9ff','#8fd0f2']
+const compact = types.length >= 9;
 const composer = new EffectComposer(renderer, rt);
 const cone = new Mesh(new CylinderGeometry(0.15, 1.1, 2.5, 4, 1, true), M.beam);
 const core = new Mesh(beamGeo, beamCore), glow = new Mesh(beamGeo, beamGlow);
@@ -771,9 +795,11 @@ const f = Math.min(1, (p.flash || 0) / 0.09);
 const f = Math.min(1, (p.flash || 0) / 0.1);
 const f = rand(Math.random, 75, 120);
 const f = this.ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value = freq||800;
+const face = layers(noise(L.skin, 0.12), spots(L.spot, 4, 1), sprite([
 const face = o.face ? [o.face[0], o.face[2] || o.face[1]] : ['#c8ff6a', '#5cc23a'];
 const face = o.face || ['#ffffff', '#d8d8d8'];
 const fade = d.age > 1.3 ? Math.max(0, 1 - (d.age - 1.3) / 0.5) : 1;
+const fall = pulse(Math.min(1, k * 1.6));
 const fall = pulse(Math.min(1, k * 1.6));
 const fdt = paused ? 0 : dt;
 const fg = ctx.createLinearGradient(0, y, 0, y + CARD_H);
@@ -923,7 +949,7 @@ const inst = instantiate(template('zombie', type));
 const inst = instantiate(template(kind === 'head' ? 'zombie' : 'plant', type));
 const inst = instantiate(template(kind, type));
 const isMissile = world.rng() < 0.08;
-const iw = 46, step = Math.min(38, (cardW - 40) / Math.max(1, types.length - 1));
+const iw = Math.min(46, step * 1.25);
 const iw = img.width, ih = img.height;
 const ix = x0 + 4, iw = x1 - x0 - 8;
 const j = Math.floor(rng() * (i + 1));
@@ -936,12 +962,14 @@ const k = 0.85 + R() * 0.3;
 const k = 1 + ((row * 7) % 3 - 1) * 0.05;
 const k = 1 - Math.exp(-5 * dt);
 const k = 1 - Math.max(0, Math.min(1, (p.fuse === undefined ? 1.05 : p.fuse) / 1.05));
+const k = 1 - Math.max(0, Math.min(1, (z.fuseT || 0) / 1.5));
 const k = 1 - Math.pow(1 - Math.min(1, s.ft || 0), 2);
 const k = Math.max(0, 1 - g.age / 0.3);
 const k = Math.max(0, Math.min(1, p.life / p.max));
 const k = Math.max(1, Math.round(3 * s));
 const k = Math.max(1, Math.round(3 * s));
 const k = Math.min(1, (0.9 - q.feedback) / 0.2);
+const k = Math.min(1, (z.deathT || 0) / 0.95);
 const k = Math.min(1, (z.deathT || 0) / 0.95);
 const k = Math.min(1, Math.max(0, (world.t - RAMP_A) / (RAMP_B - RAMP_A)));
 const k = Math.min(1, p.recoil || 0);
@@ -1057,6 +1085,7 @@ const p = m[1].split(',').map(x => parseFloat(x));
 const p = parts[i];
 const p = toCanvas(canvas, t);
 const p = v.parts[i];
+const p = world.grid[r] && world.grid[r][c];
 const p = world.grid[row][col];
 const p = world.grid[z.row][c];
 const p = world.grid[z.row][c];
@@ -1075,6 +1104,7 @@ const pea = world.peas[i];
 const peaProtos = buildPeaProtos(makeStd);
 const peaViews = new Map();
 const ph = (z.animT || 0) * (z.angry ? 4.6 : 3.4);
+const ph = (z.animT || 0) * 3.2;
 const ph = p.phase || 0;
 const ph = p.phase || 0;
 const ph = p.phase || 0;
@@ -1084,6 +1114,7 @@ const ph = p.phase || 0;
 const ph = p.phase || 0;
 const picker = createPicker(view);
 const picker = view3d ? { cellAt: view3d.cellAt, sunAt: view3d.sunAt } : logicalPicker;
+const pitch = compact ? 46 : 58, pw2 = compact ? 40 : 46, ph2 = compact ? 42 : 54;
 const pivots = { root };
 const plant = view.raycastPlant(ray);
 const plantViews = new Map();
@@ -1109,7 +1140,9 @@ const proto = peaProtos[pea.type] || peaProtos.pea;
 const pts = new Points(g, mat);
 const pts = new Points(geo, new ShaderMaterial({
 const pulse = 0.22 + Math.sin(t * 6) * 0.06;
+const pulse = 0.5 + 0.5 * Math.sin(t * 28);
 const pulse = 1 + Math.sin(t * 4 + (s.t || 0)) * 0.05;
+const pv = inst.pv;
 const pv = inst.pv;
 const pv = inst.pv;
 const pv = v.inst.pv;
@@ -1207,6 +1240,7 @@ const shake = Math.sin(t * 30) * 2;
 const size = o.size || Math.round(h * 0.42);
 const size = wv.size || 50;
 const skin = [o.head, 0.07];
+const skin = layers(noise(L.skin, 0.12), spots(L.spot, 6, 1));
 const sky = buildSky(); group.add(sky);
 const skyDir = new Vector3();
 const slotW = 72, slotH = 100;
@@ -1226,7 +1260,9 @@ const st = p.sunT === undefined ? 9 : p.sunT;
 const st = tiledBox(0.5, 0.5, zl + 0.6, T.bricks); st.position.set(-1.25 - i * 0.5, 3.3 + i * 0.5, zc); g.add(st);
 const st = tiledBox(0.5, 0.5, zl + 1, T.bricks); st.position.set(-3.25 - i * 0.5, 4.0 + i * 0.5, zc); g.add(st);
 const st = z.state;
+const st = z.state;
 const stars = buildStars(); group.add(stars);
+const step = Math.min(38, (cardW - 40) / Math.max(1, types.length - 1));
 const step = tiledBox(0.5, 0.12, zl, T.planks); step.position.set(-1.0, -0.06, zc); g.add(step);
 const sun = mk(sunTex, new Color(3.2, 3.0, 2.2)), moon = mk(moonTex, new Color(1.6, 1.6, 1.8));
 const sun = new DirectionalLight('#fff0d4', 2.5);
@@ -1235,6 +1271,7 @@ const sunTex = tex('sky:sun', (p, w, h, R) => { for(let y = 0; y < h; y++) for(l
 const sunTpl = () => template('sun', 'sun');
 const sunViews = new Map();
 const sw = Math.sin(ph), cw = Math.cos(ph);
+const sw = Math.sin(ph);
 const sw = rows[0].length, sh = rows.length;
 const sx = CARD_X0 + MAX_CARDS * (CARD_W + CARD_GAP) + 8, sy = BANK_Y + 8;
 const sx = x + ((o.t * 220) % (w + 60)) - 30;
@@ -1320,14 +1357,14 @@ const x = shelfX + PAD, y = shelfY + PAD;
 const x = sx0 + i * (slotW + 10), y = 118;
 const x = v.g.position.x, z = v.g.position.z;
 const x = x0 + i * (cardW + gap), y = 258;
-const x = zx + 12 + col * 160, y = zy + 10 + row * 58;
+const x = zx + 12 + col * 160, y = zy + 10 + row * pitch;
 const x0 = 600, x1 = 985, y = 608, h = 22;
 const x0 = W / 2 - (n * cardW + (n - 1) * gap) / 2;
 const y = 12, h = 30;
 const y = BANK_Y + 2;
 const y = Math.max(0.03, heightIn(meta.row, p.y));
 const y = cy + Math.round(Math.sin(t * 2.4 + i * 0.7) * size * 0.05 / scale) * scale;
-const y = py + 60 + i * 25;
+const y = py + 60 + i * 24;
 const z = world.zombies[i];
 const z0 = -2.2, z1 = LAWN_D + 1.6, zl = z1 - z0, zc = (z0 + z1) / 2;
 const z0 = -6, z1 = LAWN_D + 4, zl = z1 - z0, zc = (z0 + z1) / 2;
@@ -1593,6 +1630,7 @@ damageZombie(world, z, 90, true);
 damageZombie(world, z, 9999, true);
 damageZombie(world, z, pea.dmg);
 damageZombie(world, z, pea.dmg, true);
+damageZombie(world, z2, 1200, true);
 damageZombie(world, z2, 20, true);
 debris.length = 0;
 debris.push({ inst, vx: o.vx === undefined ? R(0.6, 1.6) : o.vx, vy: o.vy === undefined ? R(2.5, 4) : o.vy, vz: R(-0.5, 0.8),
@@ -1653,8 +1691,8 @@ drawText(String(i + 1), x + CARD_W - 7, y + CARD_H - 23.5, 9.5, '#ffe58a', null,
 drawText(String(i + 1), x + slotW / 2, y + slotH / 2, 24, 'rgba(255,240,200,0.22)', null, 0, 'center', '900');
 drawText(String(q.energy), px + 150, py + 99, 34, '#ffe58a', '#5a3a08', 6, 'left', '900');
 drawText(String(world.sun), SUN_BOX.x + 84, SUN_BOX.y + 36, world.sun >= 1000 ? 20 : 26, '#3a2004', '#fff8e0', 4, 'center', '900');
-drawText(TIPS[types[k]] || '', x + 52, y + 38, 10.5, '#c8dcc0', null, 0, 'left', '700');
-drawText(ZTYPES[types[k]].name, x + 52, y + 18, 13, '#fff8e0', null, 0, 'left', '900');
+drawText(TIPS[types[k]] || '', x + (compact ? 46 : 52), y + (compact ? 33 : 38), compact ? 9.5 : 10.5, '#c8dcc0', null, 0, 'left', '700');
+drawText(ZTYPES[types[k]].name, x + (compact ? 46 : 52), y + (compact ? 15 : 18), compact ? 12 : 13, '#fff8e0', null, 0, 'left', '900');
 drawText(cur.text, 0, 0, 54, '#ffffff', '#0f3a2a', 9, 'center', '900');
 drawText(d.name + '：' + d.desc + ' 冷却 ' + d.cool + ' 秒', 60 + gridW / 2, 525, 13.5, '#fff4d0', null, 0, 'center', '700');
 drawText(def.life + 's', x + cw - 19, y + ch - 12, 10.5, '#ffffff', null, 0, 'center', '900');
@@ -1709,12 +1747,15 @@ end(scale){
 ensure(){
 env.armLost = bodyFrac <= 0.5 && z.type !== 'flag';
 env.fade = k > 0.7 ? Math.max(0, 1 - (k - 0.7) / 0.3) : 1;
+env.fade = k > 0.7 ? Math.max(0, 1 - (k - 0.7) / 0.3) : 1;
 env.glow = k * k * 0.9;
 env.glow = st < 1.2 && !env.asleep ? (1.2 - st) / 1.2 * 0.35 * (0.7 + 0.3 * Math.sin(t * 14)) : 0;
 env.glow = st < 1.2 ? (1.2 - st) / 1.2 * 0.35 : 0;
 env.lamp = armed ? on : 0;
 env.setTheme(night, scene);
 env.tint = ASH;
+env.tint = ASH;
+env.tint = BOMB_FLASH;
 env.tint = k > 0.05 ? CHERRY_TINT.setRGB(1, 1 - k * 0.5, 1 - k * 0.6) : null;
 env.update(t, camera, pointScale);
 error(){ this.tone(150, 110, 0.14, 'square', 0.08); },
@@ -1725,6 +1766,7 @@ ev.sort((a,b)=>a.t-b.t);
 events:[], evIdx:0, total:0, killed:0,
 explode(world, p.cx, p.row, false);
 explode(world, p.cx, p.row, true);
+explodeBomber(world, z);
 explodeMissile(world, pea.x, pea.row, Math.floor((pea.x - LX)/CW));
 far: sideEye(o.head, o.id + ':f', false),
 fg.addColorStop(0, '#fff6d0'); fg.addColorStop(0.5, '#e8c070'); fg.addColorStop(1, '#a8742a');
@@ -1789,11 +1831,13 @@ for(const m of MELODY){
 for(const m of [b.core, b.ring]) m.material.dispose();
 for(const m of world.mowers){
 for(const n of Object.keys(g.attributes)) if(n !== 'position' && n !== 'normal' && n !== 'uv') g.deleteAttribute(n);
+for(const n of ['legFL', 'legFR', 'legBL', 'legBR']) rig.box(n, 'm', [2.4, 5, 2.4], [0, -2.5, 0], skin);
 for(const name in inst.pv){
 for(const name in v.inst.pv) if(name[0] === 'w') v.inst.pv[name].rotation.z = -toX(m.x) * 5;
 for(const name of Object.keys(pv)){
 for(const p of previewInsts){
 for(const p of previewInsts){ preview.remove(p.g); p.inst.mats.dispose(); }
+for(const p of world.plants){
 for(const p of world.plants){
 for(const p of world.plants){
 for(const p of world.plants){
@@ -1830,10 +1874,12 @@ for(const z of world.zombies){
 for(const z of world.zombies){
 for(const z of world.zombies){
 for(const z2 of world.zombies){
+for(const z2 of world.zombies){
 for(const { sun, pos } of view.sunAnchors()){
 for(let bar=0; bar<8; bar++){
 for(let c=0;c<COLS;c++){
 for(let c=COLS-1;c>=0;c--){
+for(let c=col-1;c<=col+1;c++){
 for(let dx = -rad; dx <= rad; dx++) for(let dz = -rad; dz <= rad; dz++){
 for(let dy = -2; dy <= 1; dy++){
 for(let f = 0; f < 6; f++) for(let k = 0; k < 4; k++){
@@ -1882,6 +1928,7 @@ for(let i = booms.length - 1; i >= 0; i--){
 for(let i = debris.length - 1; i >= 0; i--){
 for(let i = parts.length - 1; i >= 0; i--){
 for(let i=0;i<30;i++){
+for(let i=0;i<38;i++){
 for(let i=0;i<3;i++){
 for(let i=0;i<46;i++){
 for(let i=0;i<n;i++) d[i] = (Math.random()*2-1) * (1-i/n);
@@ -1916,6 +1963,7 @@ for(let k=0;k<size;k++){
 for(let n = 0; n < 2; n++){
 for(let q = 0; q < row.length; q++){
 for(let r = 0; r < rows.length; r++){
+for(let r=z.row-1;r<=z.row+1;r++){
 for(let row = 0; row < ROWS; row++) for(let c = 0; c < COLS; c++){
 for(let x = -0.25; x < COLS + 0.25; x += 0.5) for(let k = 0; k < 2; k++) rig.stand('root', 'm', [16, 14, 16], [(x + 0.25) * PX, -14, fz + 24 + k * 16], { top: { key: 'farmland', paint: FARM }, sides: { key: 'dirt', paint: DIRT } });
 for(let x = -0.25; x < COLS + 0.25; x += 0.5) rig.stand('root', 'm', [16, 6, 16], [(x + 0.25) * PX, -6, fz + 8], { top: { key: 'stoneslab', paint: noise('#a8a294', 0.08) }, sides: { key: 'stoneslab:s', paint: noise('#9a9486', 0.08) } });
@@ -1993,10 +2041,13 @@ function bevel(x, y, w, h, light, dark, t = 2){
 function bindCanvas(canvas, dpr = preferredDPR()){
 function bindInput({ canvas, document, window, world, ui, onPress, onKey, picker = logicalPicker }){
 function blob(size){
+function bomberPose(inst, z, t, env){
+function bomberTarget(world, z){
 function boxGeometry(size, faces){
 function breathe(inst, t, ph, amp = 1){
 function bricks(color = '#9a4a3a', mortar = '#bdb3a4'){
 function buildBackyard(){
+function buildBomber(rig, L){
 function buildBow(rig, pv){
 function buildBucket(rig, pv){
 function buildClouds(){
@@ -2070,6 +2121,7 @@ function emit(kind, x, y, z, n, o = {}){
 function emptyGeometry(){ return new BufferGeometry(); }
 function ensureCanvas(){
 function explode(world, x, row, big){
+function explodeBomber(world, z){
 function explodeMissile(world, x, row, col){
 function explosion(x, z, radius, big){
 function eyesFace(base, o = {}){
@@ -2274,6 +2326,8 @@ function withRim(mat, k = 1){
 function withTarget(next, fn){
 function zombieAnimate(inst, z, t, env){
 function zombieBuild(type){
+fuse(){ this.noise(1.4, 0.05, 4200); this.tone(2400, 1800, 1.4, 'sine', 0.012); },
+fuseT:0,
 fx.addDebris(instantiate(template('debris', 'arm')), v3.x, v3.y, v3.z, { vx: 0.8, vy: 2 });
 fx.addDebris(instantiate(template('debris', z.type)), v3.x, v3.y, v3.z, { vx: 1.2 + fx.rand(0, 0.8), vy: 3.2 });
 fx.beamAfterglow(v.g);
@@ -2493,6 +2547,7 @@ if(L.tie){ const t = hex(L.tie); const cx = Math.floor(w / 2); p.rect(cx - 1, 0,
 if(Math.abs(dx) === rad && Math.abs(dz) === rad && (dy !== -1 || r() < 0.5)) continue;
 if(Math.abs(z.row - row) <= 1 && Math.abs(zc - c) <= 1){
 if(Math.abs(z.row-row) <= (big?1:0) && Math.abs(z.x-x) < (big?132:58)){
+if(Math.abs(z2.row - z.row) <= 1 && Math.abs(z2.x - z.x) < 110){
 if(Math.floor(z.eatT/0.62) !== Math.floor((z.eatT-dt)/0.62)) world.ports.sound('chomp');
 if(R() < 0.2) p.px(Math.max(0, Math.min(w - 1, x + (R() < 0.5 ? -1 : 1))), y, c);
 if(a < 0.4) light(b.g.position.x, 1.2, b.g.position.z, '#ff7020', (b.big ? 18 : 12) * Math.max(0, 1 - a / 0.4), b.big ? 5 : 3.5);
@@ -2508,6 +2563,7 @@ if(asleep){
 if(b > this.lastBeat && b <= ahead){
 if(beam){
 if(beforeFrame) beforeFrame();
+if(bomberTarget(world, z)){
 if(c) p.px(ox + x, oy + y, c);
 if(c) return c;
 if(c.kind === 'plant') PLANT_MODELS[c.type].animate(c.inst, fakePlant(c.type, t, c.ph), t, e);
@@ -2538,6 +2594,7 @@ if(dy === 1 && Math.abs(dx) + Math.abs(dz) > 1) continue;
 if(e.announce){
 if(e.armLost && !v.armWas && z.state !== 'dying'){
 if(e.button === 2) return;
+if(env.ash){
 if(env.ash){
 if(f1 && f1!==f0) o.frequency.exponentialRampToValueAtTime(Math.max(f1,20), t0+dur);
 if(faces[f] !== undefined) return faces[f];
@@ -2627,9 +2684,11 @@ if(o.smile){ const my = ey + 4; p.rect(lx + 1, my, 1, 1, pal.m); p.rect(lx + 2, 
 if(o.snout){
 if(opts.ghost){ o.castShadow = false; o.receiveShadow = false; }
 if(p && !(p.type==='potato' && !p.armed) && p.cx < z.x-6 && p.cx > z.x-150){ target = p; break; }
+if(p){ addLeafBurst(world, p.cx, p.fy-30); removePlant(world, p); }
 if(p.armT >= 14){ p.armed = true; addDirtPuff(world, p.cx, p.fy); }
 if(p.asleep) continue;
 if(p.asleep){
+if(p.cx < z.x && z.x - p.cx <= BOMBER_TRIGGER) return p;
 if(p.cx < z.x - 92) continue;
 if(p.cx < z.x - ARCHER_RANGE) continue;
 if(p.cx >= z.x - 20) continue;
@@ -2645,6 +2704,7 @@ if(p.life <= 0){ parts.splice(i, 1); continue; }
 if(p.life <= 0){ v.parts.splice(i,1); continue; }
 if(p.lifeT <= 0){
 if(p.row !== pea.row || p.type === 'potato') continue;
+if(p.row !== z.row || p.type === 'potato') continue;
 if(p.row !== z.row || p.type === 'potato') continue;
 if(p.sunT <= 0){
 if(p.type === 'potato' && e.lamp > 0.5) fx.light(v.g.position.x, 0.35, v.g.position.z, '#ff3020', 1.5, 1.2);
@@ -2724,7 +2784,9 @@ if(size >= 40){
 if(sp && collectSun(world, sp.x, sp.y).ok) return;
 if(spec === 'clear') return region('clear', 2, 2, p => p.clear());
 if(st === 'dying'){
+if(st === 'dying'){
 if(st === 'eat'){
+if(st === 'fuse'){
 if(st === 'vault'){
 if(st === 'walk' || st === 'dying'){
 if(state === 'play') ui.hoverCell = picker.cellAt(p);
@@ -2749,6 +2811,7 @@ if(texture) texture.needsUpdate = true;
 if(this.ctx) return true;
 if(triedCanvas) return g;
 if(type === 'archer'){ rig.pivot('bow', 'foreF', [0.5, -6, 0], [0, 0, -1.5]); buildBow(rig, 'bow'); }
+if(type === 'bomber'){ buildBomber(rig, L); return; }
 if(type === 'bucket'){ rig.pivot('acc', 'hat', [0, -1, 0]); buildBucket(rig, 'acc'); }
 if(type === 'cone'){ rig.pivot('acc', 'hat'); buildCone(rig, 'acc'); }
 if(type === 'flag'){
@@ -2845,6 +2908,7 @@ if(z.angry) fx.emit('smoke', X - 0.05, 1.3, Z, 1, { spMin: 0.2, spMax: 0.4, elMi
 if(z.angry){
 if(z.deathT > 0.95) world.zombies.splice(i,1);
 if(z.dustT > 0.5 && z.x > LX-30 && z.x < W){
+if(z.fuseT <= 0){
 if(z.hp <= 0 && z.state !== 'dying'){
 if(z.row!==pea.row || z.state==='dying') continue;
 if(z.row===m.row && z.state!=='dying' && z.x < m.x+52 && z.x > m.x-70){
@@ -2864,6 +2928,8 @@ if(z.state==='dying') continue;
 if(z.state==='dying'){
 if(z.state==='walk'){
 if(z.type === 'archer' && st === 'shoot'){
+if(z.type === 'bomber'){
+if(z.type === 'bomber'){ bomberPose(inst, z, t, env); return; }
 if(z.type === 'bucket'){ pv.acc.rotation.x = dmg * 0.12; pv.acc.scale.set(1 + dmg * 0.04, 1 - dmg * 0.1, 1); }
 if(z.type === 'cone'){ pv.acc.rotation.z = -dmg * 0.18; pv.acc.scale.set(1, 1 - dmg * 0.12, 1); }
 if(z.type === 'flag'){
@@ -2876,6 +2942,7 @@ if(z.type === 'vault' && !z.poleLost){
 if(z.type==='newspaper' && !z.angry && z.acc <= 0 && z.state !== 'dying'){
 if(z.type==='vault' && !z.poleLost){
 if(z.vt >= 1){
+if(z2 === z || z2.state === 'dying') continue;
 if(z2!==z && z2.row===pea.row && z2.state!=='dying' && Math.abs(z2.x-z.x)<45){
 ig.addColorStop(0, '#5fae7a'); ig.addColorStop(1, '#1c4434');
 im.receiveShadow = true;
@@ -2915,9 +2982,13 @@ inst.root.position.set(x, y, z);
 inst.root.position.x = -fall * 0.2;
 inst.root.position.y += drop * drop * 2.6;
 inst.root.position.y = -Math.max(0, k - 0.75) * 0.6;
+inst.root.position.y = -Math.max(0, k - 0.75) * 0.6;
+inst.root.rotation.z = fall * 1.45;
 inst.root.rotation.z = fall * 1.45;
 inst.root.scale.set(1 + b * 0.03, 1 - b * 0.04, 1 + b * 0.03);
+inst.root.scale.set(1 + k * 0.1, Math.max(0.05, 1 - Math.max(0, k - 0.25) * 1.5), 1 + k * 0.1);
 inst.root.scale.set(1 + k * 0.1, Math.max(0.05, 1 - Math.max(0, k - 0.35) * 1.5), 1 + k * 0.1);
+inst.root.scale.set(1 + k * 0.16 + pulse * k * 0.08, 1 + k * 0.2, 1 + k * 0.16 + pulse * k * 0.08);
 inst.root.scale.set(1 / Math.sqrt(s), s, 1 / Math.sqrt(s));
 inst.root.scale.set(1, 1, 1);
 jade: { fill: ['rgba(44,58,50,0.95)', 'rgba(26,36,30,0.96)'], light: 'rgba(150,190,160,0.55)', dark: 'rgba(0,0,0,0.55)', edge: '#0b0f0c' },
@@ -3006,6 +3077,7 @@ lg.addColorStop(0, '#ffe58a'); lg.addColorStop(1, '#b07a1c');
 lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(0.5, 'rgba(255,255,255,0.4)'); lg.addColorStop(1, 'rgba(255,255,255,0)');
 life:rand(world.fxRng,0.25,0.6), max:0.6, size:rand(world.fxRng,2,6),
 life:rand(world.fxRng,0.3,0.6), max:0.6, size:rand(world.fxRng,2,3.5), color:'#5a5a52' });
+life:rand(world.fxRng,0.3,0.8), max:0.8, size:rand(world.fxRng,3,9),
 life:rand(world.fxRng,0.3,0.85), max:0.85, size:rand(world.fxRng,3,10),
 life:rand(world.fxRng,0.35,0.7), max:0.7, size:rand(world.fxRng,2,5), color:'#9fe4ff' });
 life:rand(world.fxRng,0.45,0.95), max:0.95, size:rand(world.fxRng,3,6), color:['#f4f0e2','#ded8c4','#c9c2ac'][k%3] });
@@ -3195,7 +3267,7 @@ points: pts,
 poleLost:false, vt:0, fromX:0, toX:0, vy:0, deathT:0, eatPlant:null, dustT:0,
 portrait(getIcon('head', 'normal'), '僵', hx - 16, y - 14, 32, 40, { color: '#7f9a6c' });
 portrait(getIcon('head', types[k]), ZNAME[types[k]] || '僵', sx + k * step - iw / 2, y + 50 + bob, iw, 58, { color: '#7f9a6c', bottom: true });
-portrait(getIcon('head', types[k]), ZTYPES[types[k]].name, x, y, 46, 54, { color: '#7f9a6c' });
+portrait(getIcon('head', types[k]), ZTYPES[types[k]].name, x, y, pw2, ph2, { color: '#7f9a6c' });
 portrait(getIcon('plant', s.type), PLANTS[s.type].name, x + 4, y + 16, slotW - 8, slotH - 34, { bottom: true });
 portrait(getIcon('plant', s.type), def.name, x + 4, y + 14, CARD_W - 8, CARD_H - 31, { bottom: true });
 portrait(getIcon('plant', type), def.name, x + cw / 2 - 26, y + 14, 52, 58, { bottom: true });
@@ -3250,11 +3322,14 @@ pv.head.position.x -= hk * 0.25;
 pv.head.position.y += hk * 0.25 - hk * hk * 0.55;
 pv.head.rotation.x = -0.06;
 pv.head.rotation.x = Math.sin(ph * 0.5 + 1) * 0.08;
+pv.head.rotation.x = Math.sin(t * 1.3) * 0.05;
+pv.head.rotation.y = Math.sin(t * 1.9 + (z.row || 0)) * 0.1;
 pv.head.rotation.z += Math.sin(ph * 0.5) * 0.07;
 pv.head.rotation.z += hk * 2.2;
 pv.head.rotation.z -= 0.15;
 pv.head.rotation.z = -0.2 - bite * 0.3;
 pv.head.rotation.z = Math.sin(t * 1.3 + ph) * 0.04 - fire * 0.08;
+pv.hips.position.y += Math.abs(sw) * 0.02;
 pv.hips.position.y += Math.abs(sw) * 0.02;
 pv.hips.rotation.y = sw * 0.06;
 pv.jaw.position.y -= Math.abs(Math.sin(t * 1.7 + (z.row || 0))) * 0.025;
@@ -3267,6 +3342,10 @@ pv.legF.rotation.z = 0.12; pv.legB.rotation.z = -0.2;
 pv.legF.rotation.z = 0.15; pv.legB.rotation.z = -0.25;
 pv.legF.rotation.z = 0.9; pv.legB.rotation.z = 0.5;
 pv.legF.rotation.z = sw * legA; pv.legB.rotation.z = -sw * legA;
+pv.legFL.rotation.z = sw * 0.1; pv.legBR.rotation.z = sw * 0.1;
+pv.legFL.rotation.z = sw * 0.42; pv.legBR.rotation.z = sw * 0.42;
+pv.legFR.rotation.z = -sw * 0.1; pv.legBL.rotation.z = -sw * 0.1;
+pv.legFR.rotation.z = -sw * 0.42; pv.legBL.rotation.z = -sw * 0.42;
 pv.position.x += Math.sin(t * 61 + pv.position.z * 9) * sh;
 pv.position.y += Math.cos(t * 53) * sh;
 pv.scale.setScalar(s);
@@ -3397,6 +3476,7 @@ return mat;
 return new Mesh(new PlaneGeometry(size, size), mat);
 return new MeshBasicMaterial({ color: c, transparent: add, blending: add ? AdditiveBlending : 1, depthWrite: !add });
 return new Points(g, new ShaderMaterial({
+return null;
 return null;
 return null;
 return out;
@@ -3594,16 +3674,22 @@ rig.pivot('head', 'body', [0, 12, 0]);
 rig.pivot('head', 'body', [0, 7, 0]);
 rig.pivot('head', 'root', [0, 17, 0]);
 rig.pivot('head', 'root', [0, 20, 1], [-0.3, 0, 0]);
+rig.pivot('head', 'torso', [0, 13, 0], [0, 0, 0.08]);
 rig.pivot('head', 'torso', [0.5, 11, 0], [0, 0, 0.25]);
 rig.pivot('hips', 'root', [0, 10, 0]);
+rig.pivot('hips', 'root', [0, 5, 0]);
 rig.pivot('jaw', 'head', [2.5, 0.5, 0]);
 rig.pivot('kneeB', 'legB', [0, -5, 0]);
 rig.pivot('kneeF', 'legF', [0, -5, 0]);
 rig.pivot('lamp', 'spud', [0, 12.5, 0]);
 rig.pivot('legB', 'body', [0, 0, -2]);
 rig.pivot('legB', 'hips', [0, 0, -2]);
+rig.pivot('legBL', 'hips', [-1.6, 0, 2.2]);
+rig.pivot('legBR', 'hips', [-1.6, 0, -2.2]);
 rig.pivot('legF', 'body', [0, 0, 2]);
 rig.pivot('legF', 'hips', [0, 0, 2]);
+rig.pivot('legFL', 'hips', [1.6, 0, 2.2]);
+rig.pivot('legFR', 'hips', [1.6, 0, -2.2]);
 rig.pivot('mound', 'root');
 rig.pivot('muzzle', 'barrels', [5, 0, 0]);
 rig.pivot('muzzle', 'root', [o.stemW / 2 + 4.5, o.stemH * 0.4, 0]);
@@ -3615,6 +3701,7 @@ rig.pivot('snout', 'head', [5, -1, 0]);
 rig.pivot('spud', 'root');
 rig.pivot('timer', 'body', [2.3, 8, 0]);
 rig.pivot('torso', 'hips', [0, 0, 0], [0, 0, -0.18]);
+rig.pivot('torso', 'hips', [0, 0, 0], [0, 0, 0.06]);
 rig.pivot('worry', 'body'); rig.pivot('calm', 'body');
 rig.pivot(name, 'root', [x, 2.5, z]);
 rig.pivot(name, parent, i === 0 ? [0, 22, 0] : [0, 0, -3]);
@@ -3635,6 +3722,7 @@ rig.stand('head', 'g', [2, h, 2], [x, 4.5, z], '#effcff');
 rig.stand('head', 'g', [5, 2, 1.4], [-0.5, 7, 0], T_PURPLE);
 rig.stand('head', 'm', [8, 8, 8], [0, 0, 0], { front: QQ_FACE, near: QQ_SIDE, far: QQ_SIDE_F, back: HAIR, top: { key: 'qq:hairtop', paint: noise(HAIR, 0.15) }, bottom: SKIN });
 rig.stand('head', 'm', [8, 9, 8], [0, 0, 0], { front: faceTex(type, L), near: headSide(type, L, false), far: headSide(type, L, true), top: headTop(type, L), back: headSide(type, L, true), bottom: SK });
+rig.stand('head', 'm', [8.5, 8.5, 8.5], [0, 4.2, 0], { front: face, near: skin, far: skin, top: skin, back: skin, bottom: L.spot });
 rig.stand('head', 'x', [6, 7, 6], [0, 0, 0], { all: T_SILVER, front: TIGA_FACE });
 rig.stand('mound', 'm', [14, 3, 13], [0, 0, 0], { all: [DIRT, 0.14], top: { key: 'mound:top', paint: layers(noise(DIRT, 0.14), spots('#5a3c20', 10)) } });
 rig.stand('root', 'g', [4, 2, 3], [0.5, 0, z], { all: SHOE, top: '#fbfbf2' });
@@ -3654,6 +3742,7 @@ rig.stand('root', 't', [16, 16, 16], [x * PX, 0, (-1.35 - (Math.floor(x * 2) % 2
 rig.stand('spud', 'g', [10, 8, 9], [0, 1, 0], { all: { key: 'spud', paint: layers(noise('#d2a463', 0.07), spots('#9c7238', 7)) },
 rig.stand('spud', 'x', [1, 3, 1], [0, 9, 0], '#9aa0a8');
 rig.stand('torso', 'm', [5, 11, 8], [0, 0, 0], { all: cloth(L.coat, type + ':coat'), front: torsoFront(type, L) });
+rig.stand('torso', 'm', [7.5, 13, 5], [0, 6.5, 0], { all: skin });
 rig.stand(pv, 'g', [10, 1.5, 10], [0, 0, 0], '#e86a10');
 rig.stand(pv, 'g', [3, 3, 3], [0, 8.5, 0], '#ff7a18');
 rig.stand(pv, 'g', [5, 3, 5], [0, 5.5, 0], CONE_TEX);
@@ -4054,6 +4143,7 @@ world.ports.sound('angry');
 world.ports.sound('arrow');
 world.ports.sound('boom');
 world.ports.sound('boom');
+world.ports.sound('boom');
 world.ports.sound('bulletHit');
 world.ports.sound('chomp');
 world.ports.sound('click');
@@ -4072,6 +4162,7 @@ world.ports.sound('error');
 world.ports.sound('error');
 world.ports.sound('error');
 world.ports.sound('error');
+world.ports.sound('fuse');
 world.ports.sound('groan');
 world.ports.sound('groan');
 world.ports.sound('hop');
@@ -4118,15 +4209,19 @@ world.t = -3.2;
 world.unlockAll = !world.unlockAll;
 world.visual.decals.push({ x, fy: LY + row*CH + CH/2, ttl:4, max:4, r:72 });
 world.visual.decals.push({ x, fy: LY + row*CH + CH/2, ttl:6, max:6, r: big?95:55 });
+world.visual.decals.push({ x: z.x, fy: LY + z.row*CH + CH/2, ttl:5, max:5, r:80 });
 world.visual.flash = Math.max(world.visual.flash, 0.15);
+world.visual.flash = Math.max(world.visual.flash, 0.25);
 world.visual.flash = big ? 0.3 : 0.2;
 world.visual.nightHint = lv.night ? 8 : 0;
 world.visual.parts.push({ x, y: LY+row*CH+CH/2, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp-70, g:230,
 world.visual.parts.push({ x, y:LY+row*CH+CH/2, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp-50, g:240,
+world.visual.parts.push({ x: z.x, y: LY+z.row*CH+CH/2, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp-70, g:240,
 world.visual.parts.push({ x:x+rand(world.fxRng,-20,20), y:LY+row*CH+CH/2, vx:rand(world.fxRng,-15,15), vy:rand(world.fxRng,-70,-35), g:-30,
 world.visual.parts=[]; world.visual.decals=[];
 world.visual.shake = 0; world.visual.flash = 0;
 world.visual.shake = Math.max(world.visual.shake, 0.3);
+world.visual.shake = Math.max(world.visual.shake, 0.5);
 world.visual.shake = Math.max(world.visual.shake, big?0.55:0.4);
 world.visual.waveText = null; world.winT = 0; world.loseZombie = null;
 world.winT += dt;
@@ -4143,6 +4238,7 @@ y += bh;
 y += n ? -1 : 1;
 z.acc -= d;
 z.angry = true;
+z.animT += dt * slowMul * 2;
 z.animT += dt * slowMul * animMul;
 z.animT += dt * slowMul;
 z.deathT += dt;
@@ -4152,16 +4248,21 @@ z.eatT += dt;
 z.fireT -= dt * slowMul;
 z.fireT = ARCHER_INTERVAL;
 z.fireT = ARCHER_WINDUP;
+z.fuseT -= dt * slowMul;
+z.fuseT = BOMBER_FUSE;
 z.hp -= d;
 z.screenHitT = 0.12;
 z.slowT = 0;
 z.speed = 34 * rand(world.rng,0.94,1.08);
 z.speed = ZTYPES.normal.speed * rand(world.rng,0.92,1.08);
 z.state = 'dying'; z.deathT = 0;
+z.state = 'dying'; z.deathT = 0;
 z.state = 'eat'; z.eatT = 0; z.eatPlant = food;
 z.state = 'eat'; z.eatT = 0; z.eatPlant = food; z.x = Math.max(z.x, food.cx + 40);
+z.state = 'fuse';
 z.state = 'shoot';
 z.state = 'vault'; z.vt = 0; z.fromX = z.x;
+z.state = 'walk';
 z.state = 'walk';
 z.state = 'walk'; z.eatPlant = null;
 z.state = 'walk'; z.eatPlant = null;
@@ -4180,13 +4281,29 @@ z.x = z.toX; z.state = 'walk'; z.poleLost = true;
 { id: 'pause', label: world.paused ? '继续' : '暂停', action: { type: 'pause' }, color: world.paused ? 'green' : 'orange' },
 { name:'第 1 关 · 前院草坪', count:20, slots:6, types:[['normal',8],['cone',2]] },
 { name:'第 2 关 · 来者不善', count:27, slots:7, types:[['normal',5],['cone',3],['bucket',1],['vault',1],['newspaper',1]] },
-{ name:'第 3 关 · 最终决战', count:44, slots:8, types:[['normal',4],['cone',3],['bucket',2],['vault',2],['newspaper',2],['screen',2],['archer',2]] },
-{ name:'第 4 关 · 月夜突袭', count:46, slots:8, night:true, types:[['normal',3],['cone',3],['bucket',2],['vault',2],['newspaper',3],['screen',2],['archer',2]] },
+{ name:'第 3 关 · 最终决战', count:44, slots:8, types:[['normal',4],['cone',3],['bucket',2],['vault',2],['newspaper',2],['screen',2],['archer',2],['bomber',2]] },
+{ name:'第 4 关 · 月夜突袭', count:46, slots:8, night:true, types:[['normal',3],['cone',3],['bucket',2],['vault',2],['newspaper',3],['screen',2],['archer',2],['bomber',2]] },
 { spec: TALL, n: 300, w: 16, h: 16, s: [0.5, 0.75] },
 { spec: flower('corn', '#4a7aff', '#ffffff'), n: 14, w: 16, h: 16, s: [0.7, 0.85] },
 { spec: flower('dandelion', '#ffd23a', '#ffb020'), n: 26, w: 16, h: 16, s: [0.7, 0.85] },
 { spec: flower('poppy', '#e03030', '#2a2a2a'), n: 26, w: 16, h: 16, s: [0.7, 0.85] },
 { type: 'startQuiz' }, { disabled: !world.slots.length, size: 20, color: 'orange' });
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
+}
 }
 }
 }
@@ -4759,6 +4876,7 @@ z.x = z.toX; z.state = 'walk'; z.poleLost = true;
 } else battle.remove(v.g);
 } else if(!afford){
 } else if(!archerTarget(world, z)){
+} else if(!bomberTarget(world, z)){
 } else if(check.reason === 'cooling' || check.reason === 'occupied' || check.reason === 'invalid-target'){
 } else if(hover){
 } else if(key==='Escape'){ clearSelection(ui); }
@@ -4767,9 +4885,12 @@ z.x = z.toX; z.state = 'walk'; z.poleLost = true;
 } else if(s.state==='idle'){
 } else if(z.fireT <= 0){
 } else if(z.state==='eat'){
+} else if(z.state==='fuse'){
 } else if(z.state==='shoot'){
 } else if(z.state==='vault'){
 } else if(z.type === 'archer'){
+} else {
+} else {
 } else {
 } else {
 } else {

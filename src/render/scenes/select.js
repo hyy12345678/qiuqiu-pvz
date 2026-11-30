@@ -18,6 +18,7 @@ const TIPS = {
   newspaper: '报纸被打掉会暴怒加速',
   screen: '弹道伤害只剩 1/4，炸弹破门',
   archer: '停在远处放箭，坚果墙挡箭',
+  bomber: '靠近植物会自爆，提前打爆它',
   flag: '总攻的领头人',
 };
 
@@ -123,12 +124,15 @@ export function renderSelect(t, world, ui){
   ctx.strokeStyle = 'rgba(255,230,170,0.35)'; ctx.lineWidth = 1.5; ctx.stroke();
   ctx.restore();
   const types = lv.types.map(tp => tp[0]).concat(['flag']);
+  // E31：L4 现在预告 10 种，2×5 排不下 58px 行距——条目 ≥9 时切紧凑排版（肖像与行距都收）。
+  const compact = types.length >= 9;
+  const pitch = compact ? 46 : 58, pw2 = compact ? 40 : 46, ph2 = compact ? 42 : 54;
   for(let k = 0; k < types.length; k++){
     const col = k % 2, row = Math.floor(k / 2);
-    const x = zx + 12 + col * 160, y = zy + 10 + row * 58;
-    portrait(getIcon('head', types[k]), ZTYPES[types[k]].name, x, y, 46, 54, { color: '#7f9a6c' });
-    drawText(ZTYPES[types[k]].name, x + 52, y + 18, 13, '#fff8e0', null, 0, 'left', '900');
-    drawText(TIPS[types[k]] || '', x + 52, y + 38, 10.5, '#c8dcc0', null, 0, 'left', '700');
+    const x = zx + 12 + col * 160, y = zy + 10 + row * pitch;
+    portrait(getIcon('head', types[k]), ZTYPES[types[k]].name, x, y, pw2, ph2, { color: '#7f9a6c' });
+    drawText(ZTYPES[types[k]].name, x + (compact ? 46 : 52), y + (compact ? 15 : 18), compact ? 12 : 13, '#fff8e0', null, 0, 'left', '900');
+    drawText(TIPS[types[k]] || '', x + (compact ? 46 : 52), y + (compact ? 33 : 38), compact ? 9.5 : 10.5, '#c8dcc0', null, 0, 'left', '700');
   }
   if(types.length < 8){
     const tip = lv.night ? '夜战：天上不掉太阳，靠向日葵与阳光菇' : '白天蘑菇会打盹，用咖啡豆唤醒它';

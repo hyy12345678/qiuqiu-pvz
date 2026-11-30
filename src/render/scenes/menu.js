@@ -52,7 +52,9 @@ export function renderMenu(t, world, ui, musicOn){
     }
     // 锁住的关卡不剧透：卡面只留底色，由下面的挂锁遮罩盖住
     const types = locked ? [] : lv.types.map(tp => tp[0]);
-    const iw = 46, step = Math.min(38, (cardW - 40) / Math.max(1, types.length - 1));
+    const step = Math.min(38, (cardW - 40) / Math.max(1, types.length - 1));
+    // E31：L3/L4 各有 8、9 种头像，固定 46px 会叠成一摞——头像宽度随间距收缩
+    const iw = Math.min(46, step * 1.25);
     const sx = x + cardW / 2 - (types.length - 1) * step / 2;
     for(let k = 0; k < types.length; k++){
       const bob = hover ? Math.sin(t * 6 + k) * 2 : 0;

@@ -12,7 +12,7 @@
 <body>
 <canvas id="game"></canvas>
 <script>
-/* build: v0.1.0 pretty · src 4cdab7f2 */
+/* build: v0.1.0 pretty · src d2c2e813 */
 "use strict";
 (() => {
   // src/core/rng.js
@@ -278,6 +278,11 @@
       this.tone(1200, 480, 0.07, "sawtooth", 0.035);
     },
     // E30：弓弦绷响 + 破空
+    fuse() {
+      this.noise(1.4, 0.05, 4200);
+      this.tone(2400, 1800, 1.4, "sine", 0.012);
+    },
+    // E31：引信嘶嘶声，与 1.5s 倒计时同长
     angry() {
       this.tone(150, 62, 0.4, "sawtooth", 0.14);
       this.noise(0.32, 0.09, 620, 0.04);
@@ -321,11 +326,13 @@
     // 配合 waves.js 的进度门槛（前半场不出），现在是"后半场常见"而不是"偶尔来个怪东西"。
     // E30：加入射手僵尸。权重 1 → 2 与 E24 铁门同一次修正：实测权重 1 时 40 局有 8 局一只不来，
     // "偶尔来个怪东西"玩家学不会。权重 2 + 进度门槛后是"后半场常见"。
-    { name: "第 3 关 · 最终决战", count: 44, slots: 8, types: [["normal", 4], ["cone", 3], ["bucket", 2], ["vault", 2], ["newspaper", 2], ["screen", 2], ["archer", 2]] },
+    // E31：加入炸弹僵尸（权重 2 直接起步，E30 的实测经验不再重蹈权重 1 的覆辙）。
+    { name: "第 3 关 · 最终决战", count: 44, slots: 8, types: [["normal", 4], ["cone", 3], ["bucket", 2], ["vault", 2], ["newspaper", 2], ["screen", 2], ["archer", 2], ["bomber", 2]] },
     // E20：52 → 46。原曲线是 1.0 → 3.0 → 4.6 → 5.6，L3→L4 的台阶最陡且时长 385s（6.4 分钟）偏长。
     // 削到 46 后约 5.0×，时长降到约 340s。
     // E30：射手权重 2。夜战里它和铁门一起构成"换打法"的双重压力。
-    { name: "第 4 关 · 月夜突袭", count: 46, slots: 8, night: true, types: [["normal", 3], ["cone", 3], ["bucket", 2], ["vault", 2], ["newspaper", 3], ["screen", 2], ["archer", 2]] }
+    // E31：炸弹权重 2。至此 L4 预告 9 种（+旗帜 10），选关面板与菜单卡片都做了自适应排版。
+    { name: "第 4 关 · 月夜突袭", count: 46, slots: 8, night: true, types: [["normal", 3], ["cone", 3], ["bucket", 2], ["vault", 2], ["newspaper", 3], ["screen", 2], ["archer", 2], ["bomber", 2]] }
   ];
 
   // src/core/ports.js
@@ -378,7 +385,12 @@
     screen: [0.55, 2],
     // E30：射手同样走"后半场登场"。远程拆防如果在铺防期出现，玩家还没建好坚果就先被拆，
     // 和 E24 里铁门的问题同构：先"明确登场"，再"反复出现"。
-    archer: [0.5, 1]
+    archer: [0.5, 1],
+    // E31：炸弹同样。自爆敌人要是混在铺防期出现，一次交换就能拆掉刚建好的防线，
+    // 前 150 秒的节奏应该是"先学会打它"，而不是"先被它吓到"。
+    // 门槛加成 +2（射手是 +1）：实测 +1 时每局平均 1.9 只差一点，而且炸弹成群冲来
+    // 本来就是方块游戏的画面语言——后半场常见比稀客好。
+    bomber: [0.5, 2]
   };
   function pickType(lv, prog, rng) {
     const pool = lv.types.map(([t, w]) => {
@@ -1127,7 +1139,8 @@
         ctx.fill();
       }
       const types = locked ? [] : lv.types.map((tp) => tp[0]);
-      const iw = 46, step = Math.min(38, (cardW - 40) / Math.max(1, types.length - 1));
+      const step = Math.min(38, (cardW - 40) / Math.max(1, types.length - 1));
+      const iw = Math.min(46, step * 1.25);
       const sx = x + cardW / 2 - (types.length - 1) * step / 2;
       for (let k = 0; k < types.length; k++) {
         const bob = hover ? Math.sin(t * 6 + k) * 2 : 0;
@@ -1208,11 +1221,12 @@
       ["📰", "报纸僵尸：打掉报纸它会暴怒加速冲过来！"],
       ["🚪", "铁门僵尸：弹道伤害只剩 1/4，用炸弹、光线或堆火力"],
       ["🏹", "射手僵尸：停在远处朝植物放箭，用坚果墙挡箭"],
+      ["💣", "炸弹僵尸：靠近植物会自爆！提前打爆它，或铲掉植物拆引信"],
       ["🌙", "夜间关卡：天上不掉太阳，开局多给 100 阳光"],
       ["🏁", "小推车是最后防线，消灭全部僵尸即可过关"]
     ];
     for (let i = 0; i < lines.length; i++) {
-      const y = py + 60 + i * 25;
+      const y = py + 60 + i * 24;
       if (i % 2 === 0) {
         const g2 = "rgba(255,255,255,0.05)";
         drawRow(px + 26, y - 12, pw - 52, 23, g2);
@@ -1264,7 +1278,10 @@
     screen: { name: "铁门僵尸", hp: 200, acc: 600, speed: 16, screen: true },
     // E30：射手僵尸。第一个远程敌人——停在中距离朝本行最靠前的植物放箭，
     // 靠站位而不是肉度存在。反制是「让便宜的东西去接箭」：坚果墙挡箭、寒冰拖慢放箭。
-    archer: { name: "射手僵尸", hp: 200, acc: 0, speed: 16, ranged: true }
+    archer: { name: "射手僵尸", hp: 200, acc: 0, speed: 16, ranged: true },
+    // E31：炸弹僵尸。第一个自爆敌人——用自己的命换你 3×3 格的植物。
+    // 反制是「提前打爆它，或操纵它在哪里爆」：土豆雷埋雷、铲子拆引信、友军伤害。
+    bomber: { name: "炸弹僵尸", hp: 200, acc: 0, speed: 18, bomber: true }
   };
 
   // src/render/scenes/select.js
@@ -1276,6 +1293,7 @@
     newspaper: "报纸被打掉会暴怒加速",
     screen: "弹道伤害只剩 1/4，炸弹破门",
     archer: "停在远处放箭，坚果墙挡箭",
+    bomber: "靠近植物会自爆，提前打爆它",
     flag: "总攻的领头人"
   };
   function renderSelect(t, world, ui) {
@@ -1406,12 +1424,14 @@
     ctx.stroke();
     ctx.restore();
     const types = lv.types.map((tp) => tp[0]).concat(["flag"]);
+    const compact = types.length >= 9;
+    const pitch = compact ? 46 : 58, pw2 = compact ? 40 : 46, ph2 = compact ? 42 : 54;
     for (let k = 0; k < types.length; k++) {
       const col = k % 2, row = Math.floor(k / 2);
-      const x = zx + 12 + col * 160, y = zy + 10 + row * 58;
-      portrait(getIcon("head", types[k]), ZTYPES[types[k]].name, x, y, 46, 54, { color: "#7f9a6c" });
-      drawText(ZTYPES[types[k]].name, x + 52, y + 18, 13, "#fff8e0", null, 0, "left", "900");
-      drawText(TIPS[types[k]] || "", x + 52, y + 38, 10.5, "#c8dcc0", null, 0, "left", "700");
+      const x = zx + 12 + col * 160, y = zy + 10 + row * pitch;
+      portrait(getIcon("head", types[k]), ZTYPES[types[k]].name, x, y, pw2, ph2, { color: "#7f9a6c" });
+      drawText(ZTYPES[types[k]].name, x + (compact ? 46 : 52), y + (compact ? 15 : 18), compact ? 12 : 13, "#fff8e0", null, 0, "left", "900");
+      drawText(TIPS[types[k]] || "", x + (compact ? 46 : 52), y + (compact ? 33 : 38), compact ? 9.5 : 10.5, "#c8dcc0", null, 0, "left", "700");
     }
     if (types.length < 8) {
       const tip = lv.night ? "夜战：天上不掉太阳，靠向日葵与阳光菇" : "白天蘑菇会打盹，用咖啡豆唤醒它";
@@ -2132,6 +2152,44 @@
     }
     return true;
   }
+  function explodeBomber(world, z) {
+    world.visual.shake = Math.max(world.visual.shake, 0.5);
+    world.visual.flash = Math.max(world.visual.flash, 0.25);
+    world.ports.sound("boom");
+    world.visual.decals.push({ x: z.x, fy: LY + z.row * CH + CH / 2, ttl: 5, max: 5, r: 80 });
+    for (let i = 0; i < 38; i++) {
+      const a = rand(world.fxRng, 0, TAU), sp = rand(world.fxRng, 40, 280);
+      world.visual.parts.push({
+        x: z.x,
+        y: LY + z.row * CH + CH / 2,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - 70,
+        g: 240,
+        life: rand(world.fxRng, 0.3, 0.8),
+        max: 0.8,
+        size: rand(world.fxRng, 3, 9),
+        color: ["#fff3b0", "#ffdf6e", "#ff9a2e", "#7fb04a"][randi(world.fxRng, 0, 3)]
+      });
+    }
+    const col = Math.floor((z.x - LX) / CW);
+    for (let r = z.row - 1; r <= z.row + 1; r++) {
+      for (let c = col - 1; c <= col + 1; c++) {
+        const p = world.grid[r] && world.grid[r][c];
+        if (p) {
+          addLeafBurst(world, p.cx, p.fy - 30);
+          removePlant(world, p);
+        }
+      }
+    }
+    for (const z2 of world.zombies) {
+      if (z2 === z || z2.state === "dying") continue;
+      if (Math.abs(z2.row - z.row) <= 1 && Math.abs(z2.x - z.x) < 110) {
+        damageZombie(world, z2, 1200, true);
+      }
+    }
+    z.state = "dying";
+    z.deathT = 0;
+  }
   function spawnZombie(world, type) {
     const def = ZTYPES[type];
     let row = randi(world.rng, 0, ROWS - 1);
@@ -2162,6 +2220,8 @@
       dustT: 0,
       fireT: 0,
       // E30：射手的放箭冷却（别的僵尸恒为 0，不参与任何分支）
+      fuseT: 0,
+      // E31：炸弹的引信倒计时（同上，只有 bomber 分支读它）
       paper: type === "newspaper" ? ZTYPES.newspaper.acc : 0,
       angry: false,
       screen: !!def.screen,
@@ -2348,13 +2408,18 @@
     screen: "铁门僵尸来了！豌豆伤害只剩 1/4，快用炸弹！",
     // E30：射手僵尸。远程拆防对第一次见的玩家是"植物莫名其妙掉了血"，
     // 首见必须把"远处放箭 + 坚果挡箭"这个反制说出来。
-    archer: "射手僵尸来了！它在远处放箭，快种坚果墙挡住！"
+    archer: "射手僵尸来了！它在远处放箭，快种坚果墙挡住！",
+    // E31：炸弹僵尸。自爆的"交换"不解释的话只是"莫名其妙炸了"——
+    // 首见把"提前打爆"说出来，拆引信是留给玩家自己发现的进阶技巧。
+    bomber: "炸弹僵尸来了！它靠近植物会自爆，快提前打爆它！"
   };
   var ARCHER_RANGE = CW * 4.25;
   var ARCHER_DMG = 55;
   var ARCHER_INTERVAL = 2.4;
   var ARCHER_WINDUP = 1;
   var ARROW_VX = -300;
+  var BOMBER_TRIGGER = 70;
+  var BOMBER_FUSE = 1.5;
   function updatePlay(world, dt) {
     world.t += dt;
     if (world.visual.nightHint > 0) world.visual.nightHint -= dt;
@@ -2627,6 +2692,13 @@
     }
     return best;
   }
+  function bomberTarget(world, z) {
+    for (const p of world.plants) {
+      if (p.row !== z.row || p.type === "potato") continue;
+      if (p.cx < z.x && z.x - p.cx <= BOMBER_TRIGGER) return p;
+    }
+    return null;
+  }
   function stepZombies(world, dt) {
     const t = world.t;
     const v = world.visual;
@@ -2669,17 +2741,25 @@
             continue;
           }
         }
-        const food = findEatTarget(world, z);
-        if (food) {
-          z.state = "eat";
-          z.eatT = 0;
-          z.eatPlant = food;
-          z.x = Math.max(z.x, food.cx + 40);
-        } else if (z.type === "archer") {
-          if (archerTarget(world, z)) {
-            z.state = "shoot";
-            z.fireT = ARCHER_WINDUP;
-            world.ports.sound("groan");
+        if (z.type === "bomber") {
+          if (bomberTarget(world, z)) {
+            z.state = "fuse";
+            z.fuseT = BOMBER_FUSE;
+            world.ports.sound("fuse");
+          }
+        } else {
+          const food = findEatTarget(world, z);
+          if (food) {
+            z.state = "eat";
+            z.eatT = 0;
+            z.eatPlant = food;
+            z.x = Math.max(z.x, food.cx + 40);
+          } else if (z.type === "archer") {
+            if (archerTarget(world, z)) {
+              z.state = "shoot";
+              z.fireT = ARCHER_WINDUP;
+              world.ports.sound("groan");
+            }
           }
         }
       } else if (z.state === "shoot") {
@@ -2697,6 +2777,14 @@
           z.fireT = ARCHER_INTERVAL;
           world.peas.push({ x: z.x - 14, y: cellFY(z.row) - 58, row: z.row, type: "arrow", dmg: ARCHER_DMG, vx: ARROW_VX, prevX: z.x - 14 });
           world.ports.sound("arrow");
+        }
+      } else if (z.state === "fuse") {
+        z.animT += dt * slowMul * 2;
+        z.fuseT -= dt * slowMul;
+        if (z.fuseT <= 0) {
+          explodeBomber(world, z);
+        } else if (!bomberTarget(world, z)) {
+          z.state = "walk";
         }
       } else if (z.state === "vault") {
         z.vt += dt / 0.55;
@@ -33873,7 +33961,10 @@ void main() {
     screen: { coat: "#55606e", pants: "#2f3540", tie: "#d8a020", shirt: "#e9e3d0" },
     // E30：射手僵尸。白骨配色：它靠站位不靠肉度存在，脸必须一眼认出"这不是啃人的那种"。
     // skull 走骷髅脸（黑眼窝、无发），皮肤色由 L.skin 参数化进 humanoid。
-    archer: { coat: "#7d7a6a", pants: "#5a5850", tie: null, shirt: "#ded9c8", skin: "#e6e2d2", skull: true }
+    archer: { coat: "#7d7a6a", pants: "#5a5850", tie: null, shirt: "#ded9c8", skin: "#e6e2d2", skull: true },
+    // E31：炸弹僵尸。非人形：四条短腿 + 高方身 + 方头，苔绿底色 + 深色斑块。
+    // 造型与脸都是原创纹样，不复刻任何既有像素画。
+    bomber: { skin: "#4f9a3a", spot: "#2f6e22" }
   };
   function faceTex(type, L) {
     const SK = L.skin || SKIN2;
@@ -34047,6 +34138,29 @@ void main() {
     rig.box(pv, "m", [0.8, 0.7, 0.7], [-3.1, 0, 0], "#9aa0a8");
     rig.box(pv, "m", [1.1, 1.1, 0.4], [3, 0, 0], "#d8d4c4");
   }
+  function buildBomber(rig, L) {
+    const skin = layers(noise(L.skin, 0.12), spots(L.spot, 6, 1));
+    const face = layers(noise(L.skin, 0.12), spots(L.spot, 4, 1), sprite([
+      ".........",
+      ".kk...kk.",
+      ".kk...kk.",
+      ".........",
+      "...kkk...",
+      "..kkkkk..",
+      "..k.k.k..",
+      "........."
+    ], { k: "#1c2414" }));
+    rig.pivot("hips", "root", [0, 5, 0]);
+    rig.pivot("legFL", "hips", [1.6, 0, 2.2]);
+    rig.pivot("legFR", "hips", [1.6, 0, -2.2]);
+    rig.pivot("legBL", "hips", [-1.6, 0, 2.2]);
+    rig.pivot("legBR", "hips", [-1.6, 0, -2.2]);
+    for (const n of ["legFL", "legFR", "legBL", "legBR"]) rig.box(n, "m", [2.4, 5, 2.4], [0, -2.5, 0], skin);
+    rig.pivot("torso", "hips", [0, 0, 0], [0, 0, 0.06]);
+    rig.stand("torso", "m", [7.5, 13, 5], [0, 6.5, 0], { all: skin });
+    rig.pivot("head", "torso", [0, 13, 0], [0, 0, 0.08]);
+    rig.stand("head", "m", [8.5, 8.5, 8.5], [0, 4.2, 0], { front: face, near: skin, far: skin, top: skin, back: skin, bottom: L.spot });
+  }
   var FLAG_TEX = { key: "flagcloth", paint: (p, w, h, R) => {
     const r = hex("#c82a30");
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) p.px(x, y, shade(r, 0.9 + R() * 0.15));
@@ -34055,6 +34169,10 @@ void main() {
   function zombieBuild(type) {
     return (rig) => {
       const L = LOOKS[type];
+      if (type === "bomber") {
+        buildBomber(rig, L);
+        return;
+      }
       humanoid(rig, type, L);
       if (type === "cone") {
         rig.pivot("acc", "hat");
@@ -34100,12 +34218,54 @@ void main() {
   var ANGRY = new Color(1.15, 0.62, 0.55);
   var FROZEN = new Color(0.62, 0.85, 1.25);
   var ASH = new Color(0.12, 0.11, 0.1);
+  var BOMB_FLASH = new Color(1, 1, 1);
+  function bomberPose(inst, z, t, env) {
+    const pv = inst.pv;
+    const st = z.state;
+    const ph = (z.animT || 0) * 3.2;
+    const sw = Math.sin(ph);
+    pv.legFL.rotation.z = sw * 0.42;
+    pv.legBR.rotation.z = sw * 0.42;
+    pv.legFR.rotation.z = -sw * 0.42;
+    pv.legBL.rotation.z = -sw * 0.42;
+    pv.hips.position.y += Math.abs(sw) * 0.02;
+    pv.head.rotation.y = Math.sin(t * 1.9 + (z.row || 0)) * 0.1;
+    pv.head.rotation.x = Math.sin(t * 1.3) * 0.05;
+    if (st === "fuse") {
+      const k = 1 - Math.max(0, Math.min(1, (z.fuseT || 0) / 1.5));
+      const pulse3 = 0.5 + 0.5 * Math.sin(t * 28);
+      inst.root.scale.set(1 + k * 0.16 + pulse3 * k * 0.08, 1 + k * 0.2, 1 + k * 0.16 + pulse3 * k * 0.08);
+      const c = 1 + pulse3 * (0.5 + k * 1.5);
+      BOMB_FLASH.setRGB(c, c, c);
+      env.tint = BOMB_FLASH;
+      pv.legFL.rotation.z = sw * 0.1;
+      pv.legBR.rotation.z = sw * 0.1;
+      pv.legFR.rotation.z = -sw * 0.1;
+      pv.legBL.rotation.z = -sw * 0.1;
+    }
+    if (st === "dying") {
+      const k = Math.min(1, (z.deathT || 0) / 0.95);
+      if (env.ash) {
+        inst.root.scale.set(1 + k * 0.1, Math.max(0.05, 1 - Math.max(0, k - 0.25) * 1.5), 1 + k * 0.1);
+        env.tint = ASH;
+      } else {
+        const fall = pulse2(Math.min(1, k * 1.6));
+        inst.root.rotation.z = fall * 1.45;
+        inst.root.position.y = -Math.max(0, k - 0.75) * 0.6;
+      }
+      env.fade = k > 0.7 ? Math.max(0, 1 - (k - 0.7) / 0.3) : 1;
+    }
+  }
   function zombieAnimate(inst, z, t, env) {
     const pv = inst.pv;
     const def = ZTYPES[z.type] || ZTYPES.normal;
     const ph = (z.animT || 0) * (z.angry ? 4.6 : 3.4);
     const st = z.state;
     const sw = Math.sin(ph), cw = Math.cos(ph);
+    if (z.type === "bomber") {
+      bomberPose(inst, z, t, env);
+      return;
+    }
     let legA = 0.5, armBase = 1.45;
     if (z.type === "newspaper" && !z.angry) {
       legA = 0.3;
@@ -35645,7 +35805,9 @@ void main() {
         ["plant", "tiga", 0.4, 4.9, 1.1],
         ["plant", "cherry", 2.25, 7.1, 1],
         // E30：射手站草坪中段（qiuqiu 与铁门之间的空地），E22 的教训：菜单阵容是写死的，新角色要记得登记
+        // E31：炸弹怪站前排草脚（cherry 与铁门之间的空地）
         ["zombie", "archer", 4.7, 5.3, 1.05],
+        ["zombie", "bomber", 4.4, 7.3, 0.9],
         ["zombie", "screen", 5.6, 6.4, 1.05],
         ["zombie", "newspaper", 6.6, 6, 1.05],
         ["zombie", "bucket", 7.4, 6.6, 1.1],

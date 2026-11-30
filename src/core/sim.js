@@ -6,7 +6,7 @@ import { CH, COLS, CW, LX, LY, ROWS, W } from './constants.js';
 import { clamp, easeOut, lerp, rand } from './util.js';
 import { ZTYPES } from './data/zombies.js';
 import { LEVELS } from './data/levels.js';
-import { damageZombie, explode, explodeMissile, findEatTarget, removePlant, spawnSun, spawnZombie, triggerMower, cellFY } from './entities.js';
+import { damageZombie, explode, explodeBomber, explodeMissile, findEatTarget, removePlant, spawnSun, spawnZombie, triggerMower, cellFY } from './entities.js';
 import { addDirtPuff, addFlamePuff, addLeafBurst, addPeaSplat } from './particles.js';
 
 // 出怪 → 植物 → 弹丸 → 僵尸（可能判负并中断本帧）→ 小推车 → 阳光 → 表现 → 结算。
@@ -19,6 +19,9 @@ const FIRST_SPAWN_HINT = {
   // E30：射手僵尸。远程拆防对第一次见的玩家是"植物莫名其妙掉了血"，
   // 首见必须把"远处放箭 + 坚果挡箭"这个反制说出来。
   archer: '射手僵尸来了！它在远处放箭，快种坚果墙挡住！',
+  // E31：炸弹僵尸。自爆的"交换"不解释的话只是"莫名其妙炸了"——
+  // 首见把"提前打爆"说出来，拆引信是留给玩家自己发现的进阶技巧。
+  bomber: '炸弹僵尸来了！它靠近植物会自爆，快提前打爆它！',
 };
 
 // E30：射手的规则数值。平衡旋钮都在这里。
@@ -27,6 +30,10 @@ const ARCHER_DMG = 55;            // 一箭：豌豆射手 300 血吃 6 箭，�
 const ARCHER_INTERVAL = 2.4;      // 放箭间隔：与啃食完全不同的伤害节奏
 const ARCHER_WINDUP = 1.0;        // 进入射击后的第一箭蓄力，给玩家反应时间
 const ARROW_VX = -300;           // 箭速：比豌豆慢一点，看得清轨迹
+
+// E31：炸弹僵尸的规则数值。平衡旋钮都在这里。
+const BOMBER_TRIGGER = 70;       // 贴到植物脸上才起爆——"提前打爆"的窗口就是这段路
+const BOMBER_FUSE = 1.5;         // 引信：闪烁报警的可读窗口；寒冰可拖长它
 
 export function updatePlay(world, dt){
   world.t += dt;
@@ -303,6 +310,17 @@ function archerTarget(world, z){
   return best;
 }
 
+// E31：炸弹僵尸的目标——本行前方引信距离内的植物。
+// 土豆雷不算（贴地，不触发引信）：武装好的土豆雷会在它踩上时先炸——用炸弹拆炸弹。
+// 每帧重算，不存引用；fuse 态期间目标消失即"拆弹"。
+function bomberTarget(world, z){
+  for(const p of world.plants){
+    if(p.row !== z.row || p.type === 'potato') continue;
+    if(p.cx < z.x && z.x - p.cx <= BOMBER_TRIGGER) return p;
+  }
+  return null;
+}
+
 // 僵尸。返回 true 表示本帧已判负——调用方必须中断后续步骤，与拆分前一致。
 function stepZombies(world, dt){
   const t = world.t;
@@ -343,17 +361,27 @@ function stepZombies(world, dt){
           continue;
         }
       }
-      const food = findEatTarget(world, z);
-      if(food){
-        z.state = 'eat'; z.eatT = 0; z.eatPlant = food;
-        z.x = Math.max(z.x, food.cx + 40);
-      } else if(z.type === 'archer'){
-        // E30：本行前方射程内有植物就停下放箭。不存目标引用——
-        // shoot 态每帧重算，目标死了/被铲了自然回 walk，不会悬挂。
-        if(archerTarget(world, z)){
-          z.state = 'shoot';
-          z.fireT = ARCHER_WINDUP;
-          world.ports.sound('groan');
+      // E31：炸弹僵尸不吃任何东西，只想炸——啃食判定对它整条跳过。
+      // （它的引信距离 70px 与啃食窗口 26~92px 重叠，先判啃的话它永远只会啃。）
+      if(z.type === 'bomber'){
+        if(bomberTarget(world, z)){
+          z.state = 'fuse';
+          z.fuseT = BOMBER_FUSE;
+          world.ports.sound('fuse');
+        }
+      } else {
+        const food = findEatTarget(world, z);
+        if(food){
+          z.state = 'eat'; z.eatT = 0; z.eatPlant = food;
+          z.x = Math.max(z.x, food.cx + 40);
+        } else if(z.type === 'archer'){
+          // E30：本行前方射程内有植物就停下放箭。不存目标引用——
+          // shoot 态每帧重算，目标死了/被铲了自然回 walk，不会悬挂。
+          if(archerTarget(world, z)){
+            z.state = 'shoot';
+            z.fireT = ARCHER_WINDUP;
+            world.ports.sound('groan');
+          }
         }
       }
     } else if(z.state==='shoot'){
@@ -370,6 +398,16 @@ function stepZombies(world, dt){
         // 箭从胸口高度出发，飞向本行最靠前的植物；土豆雷例外见 stepProjectiles
         world.peas.push({ x:z.x-14, y:cellFY(z.row)-58, row:z.row, type:'arrow', dmg:ARCHER_DMG, vx:ARROW_VX, prevX:z.x-14 });
         world.ports.sound('arrow');
+      }
+    } else if(z.state==='fuse'){
+      // E31：引信倒计时。减速不只拖脚步，也拖引信（寒冰的反制位）。
+      // 每帧重验目标：目标被铲掉/被打掉就是"拆弹"，退回走路。
+      z.animT += dt * slowMul * 2;
+      z.fuseT -= dt * slowMul;
+      if(z.fuseT <= 0){
+        explodeBomber(world, z);            // 引爆：3×3 植物清场 + 友军伤害 + 自身灰烬化
+      } else if(!bomberTarget(world, z)){
+        z.state = 'walk';
       }
     } else if(z.state==='vault'){
       z.vt += dt / 0.55;

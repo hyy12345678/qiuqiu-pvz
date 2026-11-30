@@ -22,8 +22,11 @@ export function renderMenu(t, world, ui, musicOn){
   }
   ribbon(W / 2, 182, 330, 34, '方块世界 · 3D 画面 · 离线可玩', { color: 'orange', size: 17 });
 
-  const cardW = 214, cardH = 150, gap = 22;
+  // E34：第 5 张卡来了——214px × 5 放不进 1024px，卡宽按数量自适应收缩。
+  // 卡内元素大多按 cardW 相对定位，只有字号是固定的：175px 的卡仍放得下 17px 标题。
+  const gap = 22, cardH = 150;
   const n = LEVELS.length;
+  const cardW = Math.min(214, Math.floor((W - 60 - (n - 1) * gap) / n));
   const x0 = W / 2 - (n * cardW + (n - 1) * gap) / 2;
   for(let i = 0; i < n; i++){
     const lv = LEVELS[i];
@@ -40,15 +43,23 @@ export function renderMenu(t, world, ui, musicOn){
     ctx.save();
     rr(x + 8, y + 40, cardW - 16, 72, 10); ctx.clip();
     const bg = ctx.createLinearGradient(0, y + 40, 0, y + 112);
-    if(lv.night){ bg.addColorStop(0, '#2a3a78'); bg.addColorStop(1, '#141c40'); }
+    if(lv.nether){ bg.addColorStop(0, '#782014'); bg.addColorStop(1, '#1c0806'); }   // E34：下界卡一眼认出
+    else if(lv.night){ bg.addColorStop(0, '#2a3a78'); bg.addColorStop(1, '#141c40'); }
     else { bg.addColorStop(0, '#8fd8ff'); bg.addColorStop(1, '#5fb84a'); }
     ctx.fillStyle = bg; ctx.fillRect(x + 8, y + 40, cardW - 16, 72);
     if(lv.night && !locked){
       for(let k = 0; k < 9; k++) sparkle(x + 20 + (k * 47) % (cardW - 30), y + 48 + (k * 23) % 30, 2.2, 0.5 + 0.5 * Math.sin(t * 3 + k));
-      ctx.fillStyle = '#fff4c8';
-      ctx.beginPath(); ctx.arc(x + cardW - 32, y + 58, 11, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#2a3a78';
-      ctx.beginPath(); ctx.arc(x + cardW - 27, y + 54, 10, 0, TAU); ctx.fill();
+      if(lv.nether){
+        // E34：下界卡画熔岩块而不是月亮（D2 钉的"夜关月亮有且只有一个"依然成立）
+        ctx.fillStyle = '#ffd040'; ctx.fillRect(x + cardW - 44, y + 47, 20, 20);
+        ctx.fillStyle = '#ff7a20'; ctx.fillRect(x + cardW - 39, y + 52, 10, 10);
+        ctx.fillStyle = '#ff5a10'; ctx.fillRect(x + cardW - 37, y + 54, 4, 4);
+      } else {
+        ctx.fillStyle = '#fff4c8';
+        ctx.beginPath(); ctx.arc(x + cardW - 32, y + 58, 11, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#2a3a78';
+        ctx.beginPath(); ctx.arc(x + cardW - 27, y + 54, 10, 0, TAU); ctx.fill();
+      }
     }
     // 锁住的关卡不剧透：卡面只留底色，由下面的挂锁遮罩盖住
     const types = locked ? [] : lv.types.map(tp => tp[0]);

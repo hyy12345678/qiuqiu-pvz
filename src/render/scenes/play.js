@@ -2,7 +2,7 @@
 import { W, H, TAU } from '../../core/constants.js';
 import { clamp } from '../../core/util.js';
 import { LEVELS } from '../../core/data/levels.js';
-import { isNight } from '../../core/world.js';
+import { isNight, isNether } from '../../core/world.js';
 import { ctx } from '../target.js';
 import { rr, drawText } from '../paint.js';
 import { shovelIcon, pixelText } from '../skin.js';
@@ -20,23 +20,35 @@ export function renderPlay(t, world, ui, musicOn){
   drawText(LEVELS[world.level].name, W - 16, 60, 14, '#fff8e0', 'rgba(0,0,0,0.75)', 4, 'right', '900');
   drawWaveText(t, world);
   drawIntro(t, world);
+  // E34：下界的开场提示要点出两条规则——没有天降（继承夜战）与蘑菇不眠（下界的攻略要点）
   if(world.visual.nightHint > 0 && isNight(world)){
+    const nether = isNether(world);
     const a = clamp(world.visual.nightHint / 1.4, 0, 1);
     const bw = 540, bh = 46, bx = W / 2 - bw / 2, by = 150;
     ctx.save();
     ctx.globalAlpha = a;
-    ctx.shadowColor = 'rgba(120,140,255,0.6)'; ctx.shadowBlur = 20;
+    ctx.shadowColor = nether ? 'rgba(255,110,50,0.6)' : 'rgba(120,140,255,0.6)'; ctx.shadowBlur = 20;
     rr(bx, by, bw, bh, 23);
     const g = ctx.createLinearGradient(0, by, 0, by + bh);
-    g.addColorStop(0, 'rgba(50,60,130,0.95)'); g.addColorStop(1, 'rgba(18,22,60,0.95)');
+    if(nether){ g.addColorStop(0, 'rgba(130,40,18,0.95)'); g.addColorStop(1, 'rgba(60,14,8,0.95)'); }
+    else { g.addColorStop(0, 'rgba(50,60,130,0.95)'); g.addColorStop(1, 'rgba(18,22,60,0.95)'); }
     ctx.fillStyle = g; ctx.fill();
     ctx.shadowColor = 'rgba(0,0,0,0)'; ctx.shadowBlur = 0;
-    ctx.strokeStyle = '#b8c8ff'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#fff4c8';
-    ctx.beginPath(); ctx.arc(bx + 28, by + bh / 2, 11, 0, TAU); ctx.fill();
-    ctx.fillStyle = 'rgba(40,50,110,1)';
-    ctx.beginPath(); ctx.arc(bx + 33, by + bh / 2 - 4, 10, 0, TAU); ctx.fill();
-    drawText('夜战 · 天上不会掉太阳，快种向日葵！', bx + bw / 2 + 14, by + bh / 2 + 1, 18, '#f0f4ff', '#141a40', 4, 'center', '900');
+    ctx.strokeStyle = nether ? '#ffb090' : '#b8c8ff'; ctx.lineWidth = 2; ctx.stroke();
+    if(nether){
+      // 一小块岩浆代替月亮图标
+      ctx.fillStyle = '#ffd040';
+      ctx.fillRect(bx + 22, by + bh / 2 - 9, 18, 18);
+      ctx.fillStyle = '#ff7a20';
+      ctx.fillRect(bx + 26, by + bh / 2 - 5, 10, 10);
+      drawText('下界 · 天上不掉矿石，但蘑菇不用打盹！', bx + bw / 2 + 14, by + bh / 2 + 1, 18, '#fff4e8', '#401008', 4, 'center', '900');
+    } else {
+      ctx.fillStyle = '#fff4c8';
+      ctx.beginPath(); ctx.arc(bx + 28, by + bh / 2, 11, 0, TAU); ctx.fill();
+      ctx.fillStyle = 'rgba(40,50,110,1)';
+      ctx.beginPath(); ctx.arc(bx + 33, by + bh / 2 - 4, 10, 0, TAU); ctx.fill();
+      drawText('夜战 · 天上不会掉太阳，快种向日葵！', bx + bw / 2 + 14, by + bh / 2 + 1, 18, '#f0f4ff', '#141a40', 4, 'center', '900');
+    }
     ctx.restore();
   }
   if(ui.shovel && ui.mouse.x >= 0){

@@ -66,7 +66,7 @@ test('夹具3b 战斗帧以 battle 模式贴出 3D 战场，没有 WebGL 时退�
   h.frame();
   assert.equal(bgBlits(), 2, '每帧都贴一次');
   assert.deepEqual(h.view3d.draws, ['battle', 'battle']);
-  assert.equal(h.view3d.view.env.night, false);
+  assert.equal(h.view3d.view.env.night, 'day');
   const bare = scenario({ seed: 7, trace: true, view3d: false });
   bare.frame();
   assert.equal(bare.paint.trace.filter(e => e.op === 'drawImage').length, 0, '没有 3D 视图时不应贴图');

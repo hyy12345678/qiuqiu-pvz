@@ -64,7 +64,8 @@ describe('场景 D：各界面用真实 render 各画一帧', () => {
     const menu = oneFrame(sc);
     assert.ok(filled(menu) > 40, `菜单绘制过少：${JSON.stringify(menu)}`);
     assert.equal(blits(), 1, '菜单应贴一次 3D 院子');
-    assert.equal(sc.ui.hotspots.length, 7, '菜单热点数变化');
+    // E34：第 5 张关卡卡入列（4 关卡 + 返回? 不——5 关卡 + 帮助 + 解锁全关 + 音乐）
+    assert.equal(sc.ui.hotspots.length, 8, '菜单热点数变化');
 
     sc.world.state = 'help';
     const help = oneFrame(sc);

@@ -28,7 +28,7 @@ export function renderSelect(t, world, ui){
   dimmer(W, H, 0.5);
   panel(28, 64, W - 56, H - 84, { tone: lv.night ? 'night' : 'jade' });
   ribbon(W / 2, 64, 300, 42, '选 择 你 的 植 物', { color: 'green', size: 23 });
-  drawText(lv.name + '　·　可携带 ' + lv.slots + ' 种植物' + (lv.night ? '　·　夜战：开局 +100 阳光' : ''), W / 2, 100, 15, '#f4ecd0', 'rgba(0,0,0,0.5)', 3, 'center', '800');
+  drawText(lv.name + '　·　可携带 ' + lv.slots + ' 种植物' + (lv.nether ? '　·　下界：开局 +100 阳光，蘑菇不眠' : lv.night ? '　·　夜战：开局 +100 阳光' : ''), W / 2, 100, 15, '#f4ecd0', 'rgba(0,0,0,0.5)', 3, 'center', '800');
 
   // ---- 卡槽 ----
   const slotW = 72, slotH = 100;

@@ -33,7 +33,8 @@ const ART_DIR = path.join(ROOT, 'tests/browser/artifacts');
 const UPDATE = process.env.UPDATE_TRACE === '1';
 
 // 逻辑坐标：菜单关卡卡（第 1 / 4 关）、图鉴前四张、开始按钮、答题按钮。
-const LV1 = [158, 333], LV4 = [866, 333];
+// E34：第 5 张卡进来后卡宽 214→175，五卡重排；坐标 = 卡片中心（y = 258 + 150/2）
+const LV1 = [118, 333], LV4 = [709, 333];
 const PICKS = [[250, 300], [370, 300], [490, 300], [250, 400]];
 const START = [837, 575];
 const ANSWER = [380, 409];

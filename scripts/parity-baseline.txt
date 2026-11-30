@@ -139,12 +139,15 @@ DPR = dpr;
 DynamicDrawUsage, Float32BufferAttribute, Fog, Group, HemisphereLight, InstancedMesh, Mesh, MeshBasicMaterial,
 E4:329.63, G4:392, A4:440, B4:493.88, C5:523.25, D5:587.33, E5:659.25, G5:783.99 };
 M.beam.opacity = 0.08;
+M.beam.opacity = 0.1;
 M.beam.opacity = 0;
 M.beamMeshes.push(cone);
 M.lamp.color.set('#ffffff'); M.glow.color.set('#ffffff');
 M.lamp.color.setRGB(2.6, 2.3, 1.5); M.glow.color.setRGB(2.6, 2.3, 1.5);
+M.lamp.color.setRGB(3.0, 1.5, 0.6); M.glow.color.setRGB(3.0, 1.5, 0.6);
 M.window.color.set('#ffffff');
 M.window.color.setRGB(2.2, 1.6, 0.8);
+M.window.color.setRGB(2.8, 1.4, 0.7);
 MeshBasicMaterial, NormalBlending, Points, RingGeometry, ShaderMaterial, SphereGeometry, SRGBColorSpace,
 MeshStandardMaterial, Object3D, PlaneGeometry, PointLight, Points, ShaderMaterial, SphereGeometry, Vector3, DoubleSide,
 P.arrow = mk(
@@ -160,8 +163,8 @@ PIXEL_CACHE.set(key, c);
 PLANT_MODELS[gshow].animate(gh.inst, fp, t, { dt, night, asleep: fp.asleep });
 PLANT_MODELS[p.type].animate(v.inst, p, t, e);
 PLANT_MODELS[type].animate(inst, { type, phase: 0, recoil: 0, flash: 0, hp: 1, maxHp: 1, armed: true, armT: 14, fuse: 1.05, sunT: 9, lifeT: 25, maxLifeT: 25 }, 0.4, e);
-RIM.color.value.set(night ? '#9fb4ff' : '#fff1d0');
-RIM.strength.value = night ? 0.5 : 0.42;
+RIM.color.value.set(theme === 'nether' ? '#ffb090' : night ? '#9fb4ff' : '#fff1d0');
+RIM.strength.value = theme === 'nether' ? 0.55 : night ? 0.5 : 0.42;
 Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, HemisphereLight, DirectionalLight, PMREMGenerator,
 Scene, Vector3, BoxGeometry, AdditiveBlending,
 ZOMBIE_MODELS[p.type].animate(p.inst, fakeZombie(p.type, t, p.ph, false), t, { dt });
@@ -176,6 +179,7 @@ ZOMBIE_MODELS[z.type] ? ZOMBIE_MODELS[z.type].animate(v.inst, z, t, e) : ZOMBIE_
 ['⛏', '天上会掉矿石：煤 25 · 铁 50 · 钻石 100，点击收集（钻石落得快，还爱落在僵尸堆里）'],
 ['⛏', '铲子可以移除已种下的植物（点铲子后再点植物）'],
 ['✨', '瞬移僵尸：会闪现跳过防线还会换行！用寒冰射手冻住它'],
+['🌋', '第 5 关 · 烈焰下界：天上不掉矿石，但蘑菇不用打盹，直接开工'],
 ['🌙', '夜间关卡：天上不掉太阳，开局多给 100 阳光'],
 ['🌱', '点上方卡片选植物，再点草坪格子种下（再点一次卡片取消）'],
 ['🍄', '小喷菇免费但射程只有两格；阳光菇 25 阳光，产量减半'],
@@ -730,7 +734,7 @@ const camera = new PerspectiveCamera(CAMERA.battle.fov, W / H, 0.3, 400);
 const canHover = world.state === 'play' && !world.paused && hc;
 const cap = inst.pv.cap;
 const capSkin = { key: 'cap:' + o.id, paint: layers(noise(o.cap, 0.07), spots(o.spot, 5, 1)) };
-const cardW = 214, cardH = 150, gap = 22;
+const cardW = Math.min(214, Math.floor((W - 60 - (n - 1) * gap) / n));
 const cards = Math.min(world.slots.length, MAX_CARDS);
 const cast = [
 const cell = picker.cellAt(p);
@@ -778,6 +782,7 @@ const d = ZTYPES[type] || ZTYPES.normal;
 const d = buf.getChannelData(0);
 const d = debris[i];
 const d = now - lastNow;
+const day = mode === 'day';
 const debris = [];
 const decalViews = new Map();
 const deck = tiledBox(2.3, 0.25, zl, T.planks); deck.position.set(-2.35, 0.0, zc); g.add(deck);
@@ -903,6 +908,7 @@ const g = proto.clone(true);
 const g = this.ctx.createGain(); g.gain.setValueAtTime(vol, t0);
 const g2 = ctx.createLinearGradient(0, sy, 0, sy + 72);
 const game = createGame({
+const gap = 22, cardH = 150;
 const gap = o.gap === undefined ? Math.max(1, Math.floor(w / 2) - 3) : o.gap;
 const gap = size * (o.gap || 0.98);
 const gate = SPAWN_GATE[t];
@@ -980,6 +986,7 @@ const inst = instantiate(template('zombie', type));
 const inst = instantiate(template(kind === 'head' ? 'zombie' : 'plant', type));
 const inst = instantiate(template(kind, type));
 const isMissile = world.rng() < 0.08;
+const isNight = mode === 'night';
 const iw = Math.min(46, step * 1.25);
 const iw = img.width, ih = img.height;
 const ix = x0 + 4, iw = x1 - x0 - 8;
@@ -1093,6 +1100,7 @@ const n = text.length;
 const name = 'cloth' + i;
 const name = 'w' + x + z;
 const name = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+const nether = isNether(world);
 const night = inBattle && isNight(world);
 const normal = createCloud(1500, false), add = createCloud(1500, true);
 const now = pv.acc.visible;
@@ -1330,6 +1338,7 @@ const t0 = this.ctx.currentTime + (when||0);
 const target = world.grid[hc.row] && world.grid[hc.row][hc.col];
 const target = world.grid[row][col];
 const templates = new Map();
+const theme = !inBattle ? 'day' : isNether(world) ? 'nether' : night ? 'night' : 'day';
 const tip = lv.night ? '夜战：天上不掉太阳，靠向日葵与阳光菇' : '白天蘑菇会打盹，用咖啡豆唤醒它';
 const tk = tint ? tint.getHexString() : '';
 const tmp = new Vector3();
@@ -1401,7 +1410,7 @@ const y = 12, h = 30;
 const y = BANK_Y + 2;
 const y = Math.max(0.03, heightIn(meta.row, p.y));
 const y = cy + Math.round(Math.sin(t * 2.4 + i * 0.7) * size * 0.05 / scale) * scale;
-const y = py + 60 + i * 23;
+const y = py + 60 + i * 22;
 const z = world.zombies[i];
 const z0 = -2.2, z1 = LAWN_D + 1.6, zl = z1 - z0, zc = (z0 + z1) / 2;
 const z0 = -6, z1 = LAWN_D + 4, zl = z1 - z0, zc = (z0 + z1) / 2;
@@ -1449,6 +1458,8 @@ ctx.fillRect(0, 0, W, H);
 ctx.fillRect(0, 0, W, H);
 ctx.fillRect(0, 0, W, H);
 ctx.fillRect(Math.max(x, sx), y + 2, Math.max(0, Math.min(14, x + w - sx)), h - 6);
+ctx.fillRect(bx + 22, by + bh / 2 - 9, 18, 18);
+ctx.fillRect(bx + 26, by + bh / 2 - 5, 10, 10);
 ctx.fillRect(ix + iw * (1 - p), y + 4, iw * p, h - 8);
 ctx.fillRect(lx - 2, ly + 10, 4, 10);
 ctx.fillRect(x + q * s, y + r * s, s, s);
@@ -1472,6 +1483,11 @@ ctx.fillStyle = '#0a0a0a';
 ctx.fillStyle = '#2a3a78';
 ctx.fillStyle = '#5a3a08'; ctx.beginPath(); ctx.arc(lx, ly + 10, 4.5, 0, TAU); ctx.fill();
 ctx.fillStyle = '#5ad62a'; ctx.fill();
+ctx.fillStyle = '#ff5a10'; ctx.fillRect(x + cardW - 37, y + 54, 4, 4);
+ctx.fillStyle = '#ff7a20';
+ctx.fillStyle = '#ff7a20'; ctx.fillRect(x + cardW - 39, y + 52, 10, 10);
+ctx.fillStyle = '#ffd040';
+ctx.fillStyle = '#ffd040'; ctx.fillRect(x + cardW - 44, y + 47, 20, 20);
 ctx.fillStyle = '#fff4c8';
 ctx.fillStyle = '#fff4c8';
 ctx.fillStyle = '#ffffff';
@@ -1628,14 +1644,13 @@ ctx.shadowColor = 'rgba(0,0,0,0)'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
 ctx.shadowColor = 'rgba(0,0,0,0)'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
 ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
 ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
-ctx.shadowColor = 'rgba(120,140,255,0.6)'; ctx.shadowBlur = 20;
 ctx.shadowColor = inTeam ? 'rgba(140,255,90,0.6)' : hover ? 'rgba(255,220,120,0.55)' : 'rgba(0,0,0,0.45)';
+ctx.shadowColor = nether ? 'rgba(255,110,50,0.6)' : 'rgba(120,140,255,0.6)'; ctx.shadowBlur = 20;
 ctx.strokeStyle = '#0f3a06'; ctx.lineWidth = 2; ctx.stroke();
 ctx.strokeStyle = '#2a2a2a'; ctx.lineWidth = 2.5;
 ctx.strokeStyle = '#3a0808'; ctx.lineWidth = 1.2; ctx.stroke();
 ctx.strokeStyle = '#5a3a08'; ctx.lineWidth = 2; ctx.stroke();
 ctx.strokeStyle = '#6a4208'; ctx.lineWidth = 2; ctx.stroke();
-ctx.strokeStyle = '#b8c8ff'; ctx.lineWidth = 2; ctx.stroke();
 ctx.strokeStyle = '#d8a238'; ctx.lineWidth = 2; ctx.stroke();
 ctx.strokeStyle = '#ff7a5a'; ctx.lineWidth = 2; ctx.stroke();
 ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
@@ -1644,6 +1659,7 @@ ctx.strokeStyle = 'rgba(255,230,170,0.35)'; ctx.lineWidth = 1.5; ctx.stroke();
 ctx.strokeStyle = 'rgba(255,240,190,0.35)'; ctx.lineWidth = 1.5; ctx.stroke();
 ctx.strokeStyle = active ? '#fffbe0' : '#d8a238'; ctx.lineWidth = active ? 3 : 2; ctx.stroke();
 ctx.strokeStyle = inTeam ? '#b8ff7a' : hover ? '#ffe08a' : 'rgba(255,230,170,0.45)'; ctx.lineWidth = inTeam || hover ? 2.5 : 1.5; ctx.stroke();
+ctx.strokeStyle = nether ? '#ffb090' : '#b8c8ff'; ctx.lineWidth = 2; ctx.stroke();
 ctx.strokeStyle = s ? 'rgba(255,224,138,0.9)' : 'rgba(255,240,200,0.25)'; ctx.lineWidth = s ? 2.5 : 1.5; ctx.stroke();
 ctx.strokeStyle = s; ctx.lineWidth = 3; ctx.stroke();
 ctx.strokeStyle = selected ? '#fffbe0' : '#5a3a08'; ctx.lineWidth = selected ? 3 : 2; ctx.stroke();
@@ -1699,6 +1715,7 @@ drawNoWebGL();
 drawProgressBar(world);
 drawRow(px + 26, y - 12, pw - 52, 23, g);
 drawSeedBank(t, world, ui);
+drawText('下界 · 天上不掉矿石，但蘑菇不用打盹！', bx + bw / 2 + 14, by + bh / 2 + 1, 18, '#fff4e8', '#401008', 4, 'center', '900');
 drawText('僵尸 × ' + lv.count + (lv.night ? ' · 夜战' : ' · 白天'), x + cardW / 2, y + 129, 14, lv.night ? '#c8d4ff' : '#c8f0b0', null, 0, 'center', '800');
 drawText('关卡进度', x0 - 48, y + h / 2 + 1, 13, '#fff8e0', 'rgba(0,0,0,0.75)', 4, 'center', '900');
 drawText('初始阳光', px + 152, py + 128, 12, '#d8f0c8', null, 0, 'left', '700');
@@ -1738,7 +1755,7 @@ drawText(def.name, x + cw / 2, y + 11, 12, '#fff8e0', 'rgba(0,0,0,0.65)', 3, 'ce
 drawText(lastLv ? '你通关了全部 ' + LEVELS.length + ' 个关卡，草坪安全了！' : '新的关卡已解锁！', W / 2, py + 140, 18, '#c8ff8a', 'rgba(0,0,0,0.5)', 3, 'center', '900');
 drawText(lines[i][0], px + 50, y + 1, 16, '#ffffff', null, 0, 'center', '700');
 drawText(lines[i][1], px + 74, y + 1, 15.5, '#eaf6e4', 'rgba(0,0,0,0.35)', 2, 'left', '700');
-drawText(lv.name + ' · 可携带 ' + lv.slots + ' 种植物' + (lv.night ? ' · 夜战：开局 +100 阳光' : ''), W / 2, 100, 15, '#f4ecd0', 'rgba(0,0,0,0.5)', 3, 'center', '800');
+drawText(lv.name + ' · 可携带 ' + lv.slots + ' 种植物' + (lv.nether ? ' · 下界：开局 +100 阳光，蘑菇不眠' : lv.night ? ' · 夜战：开局 +100 阳光' : ''), W / 2, 100, 15, '#f4ecd0', 'rgba(0,0,0,0.5)', 3, 'center', '800');
 drawText(lv.name, x + cardW / 2, y + 22, 17, '#fff8e0', 'rgba(0,0,0,0.55)', 4, 'center', '900');
 drawText(name.slice(0, 1), x + w / 2, y + h / 2 + 1, r * 1.1, '#ffffff', 'rgba(0,0,0,0.5)', 3, 'center', '900');
 drawText(text, cx, cy + depth, px * scale, edge, null, 0, 'center', '900');
@@ -1761,6 +1778,7 @@ else if(i === q.idx){ g.addColorStop(0, '#fff8d8'); g.addColorStop(1, '#ffb020')
 else if(key==='m' || key==='M'){ audio.musicOn = !audio.musicOn; }
 else if(key==='p' || key==='P'){ togglePause(world); }
 else if(kind === 'sun') (ORE_BUILDS[type] || sunBuild)(rig);
+else if(lv.night){ bg.addColorStop(0, '#2a3a78'); bg.addColorStop(1, '#141c40'); }
 else if(roll < 0.5){ ore = 'iron'; value = 50; }
 else if(src) src.build(rig);
 else if(ui.sel > slotIndex) ui.sel--;
@@ -1777,6 +1795,7 @@ else { bg.addColorStop(0, '#8fd8ff'); bg.addColorStop(1, '#5fb84a'); }
 else { bg.addColorStop(0, hover ? '#3a6a62' : '#2c5450'); bg.addColorStop(1, '#14302e'); }
 else { ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3; }
 else { g.addColorStop(0, '#6a7a74'); g.addColorStop(1, '#2a3632'); }
+else { g.addColorStop(0, 'rgba(50,60,130,0.95)'); g.addColorStop(1, 'rgba(18,22,60,0.95)'); }
 else { l.intensity = 0; }
 else { ore = 'coal'; value = 25; }
 emit('dust', x, 0.15, z, big ? 26 : 14, { spMin: 1.5, spMax: 4, elMin: 0.4, elMax: 1.3, g: 9, lifeMin: 0.5, lifeMax: 1.0, sizeMin: 0.05, sizeMax: 0.11,
@@ -1792,7 +1811,7 @@ env.glow = k * k * 0.9;
 env.glow = st < 1.2 && !env.asleep ? (1.2 - st) / 1.2 * 0.35 * (0.7 + 0.3 * Math.sin(t * 14)) : 0;
 env.glow = st < 1.2 ? (1.2 - st) / 1.2 * 0.35 : 0;
 env.lamp = armed ? on : 0;
-env.setTheme(night, scene);
+env.setTheme(theme, scene);
 env.tint = ASH;
 env.tint = ASH;
 env.tint = BOMB_FLASH;
@@ -1813,6 +1832,7 @@ fg.addColorStop(0, '#fff6d0'); fg.addColorStop(0.5, '#e8c070'); fg.addColorStop(
 fill(c){ cg.fillStyle = css(c); cg.fillRect(0, 0, w, h); },
 fill.color.set('#6a5aa8'); fill.intensity = 0.35;
 fill.color.set('#bcd4ff'); fill.intensity = 0.45;
+fill.color.set('#c05028'); fill.intensity = 0.4;
 fill.position.set(COLS + 10, 6, LAWN_D + 10);
 finally { ctx = prev; }
 finish(){
@@ -1849,7 +1869,7 @@ for(const [x, z] of [[4.5, 5], [4.5, -5], [-4.5, 5], [-4.5, -5]]){
 for(const [x, z] of [[6, 5], [-6, 5], [6, -5], [-6, -5]]) rig.stand('root', 'm', [3, 3, 3], [x, 0, z], { all: { key: 'stump:bark', paint: bark('#6e4322') } });
 for(const [y, z] of [[0.8, 0.8], [-0.8, 0.8], [0.8, -0.8], [-0.8, -0.8]]) rig.box('barrels', 'x', [8, 1, 1], [3, y, z], '#2c3036');
 for(const a of [Math.PI / 4, -Math.PI / 4]){
-for(const b of M.beamMeshes) b.visible = isNight;
+for(const b of M.beamMeshes) b.visible = isNight || mode === 'nether';
 for(const b of booms) group.remove(b.g);
 for(const b of btns){
 for(const b of recentBooms) b.age += fdt;
@@ -2201,6 +2221,7 @@ function inBounds(row, col){
 function inspectUseCard(world, slotIndex, row, col){
 function instantiate(template, opts = {}){
 function isBlinking(t, ph){ const c = (t+ph)%3.8; return c < 0.12; }
+function isNether(world){ return !!(LEVELS[world.level] && LEVELS[world.level].nether); }
 function isNight(world){ return !!(LEVELS[world.level] && LEVELS[world.level].night); }
 function killDecal(v){ battle.remove(v.m); v.m.material.dispose(); }
 function killPea(v){
@@ -2291,7 +2312,7 @@ function setDetail(level){ const gr = lawn.userData.grass; gr.count = level === 
 function setIconSource(fn){ source = fn; }
 function setPointer(ui, p, state, picker = logicalPicker){
 function setRay(p){
-function setTheme(isNight, scene){
+function setTheme(mode, scene){
 function setUITime(t){ uiTime = t; }
 function shade(rgb, k){ return [Math.min(255, rgb[0] * k), Math.min(255, rgb[1] * k), Math.min(255, rgb[2] * k)]; }
 function shadow(blur, color, oy = 0){ ctx.shadowColor = color; ctx.shadowBlur = blur; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = oy; }
@@ -2400,7 +2421,6 @@ g.addColorStop(0, 'rgba(0,0,0,0.42)'); g.addColorStop(1, 'rgba(0,0,0,0.25)');
 g.addColorStop(0, 'rgba(120,0,0,0)'); g.addColorStop(1, 'rgba(120,0,0,0.45)');
 g.addColorStop(0, 'rgba(255,40,20,0)'); g.addColorStop(1, 'rgba(200,0,0,0.9)');
 g.addColorStop(0, 'rgba(34,64,52,0.94)'); g.addColorStop(1, 'rgba(10,26,22,0.96)');
-g.addColorStop(0, 'rgba(50,60,130,0.95)'); g.addColorStop(1, 'rgba(18,22,60,0.95)');
 g.addColorStop(0, hover ? c.top : c.mid); g.addColorStop(1, hover ? c.mid : c.bot);
 g.addColorStop(0, t.fill[0]); g.addColorStop(1, t.fill[1]);
 g.age += dt;
@@ -2487,6 +2507,7 @@ head.position.x -= k * 0.06;
 head.position.y += Math.sin(t * 2.2 + ph) * 0.012;
 head.rotation.z += Math.sin(t * 1.8 + ph) * 0.06 + k * 0.18;
 hemi.color.set('#4a5aa0'); hemi.groundColor.set('#10161c'); hemi.intensity = 0.42;
+hemi.color.set('#a04830'); hemi.groundColor.set('#22100a'); hemi.intensity = 0.5;
 hemi.color.set('#cfe6ff'); hemi.groundColor.set('#4a6a2a'); hemi.intensity = 0.85;
 heroTitle('僵尸吃掉了你的脑子！', W / 2 + shake, py - 6, 44, t * 0.3,
 heroTitle('关卡完成！', W / 2, py - 6, 54, t);
@@ -2681,7 +2702,6 @@ if(inTeam){
 if(inTeam){ bg.addColorStop(0, '#3f8a34'); bg.addColorStop(1, '#1f5a1c'); }
 if(inst.pv.muzzle){
 if(isMissile) world.ports.sound('missile'); else world.ports.sound('gatling');
-if(isNight){
 if(k < 0.25){
 if(k <= 0){ g.mesh.parent && g.mesh.parent.remove(g.mesh); afterglows.splice(i, 1); }
 if(key >= '1' && key <= '8'){
@@ -2694,9 +2714,10 @@ if(left < 8){
 if(locked){
 if(lost){
 if(low){ view.env.sun.shadow.mapSize.set(1024, 1024); view.env.setDetail('low'); }
+if(lv.nether){
+if(lv.nether){ bg.addColorStop(0, '#782014'); bg.addColorStop(1, '#1c0806'); }
 if(lv.night && !locked){
 if(lv.night) startSun += 100;
-if(lv.night){ bg.addColorStop(0, '#2a3a78'); bg.addColorStop(1, '#141c40'); }
 if(m !== mode){ fx.clear(); mode = m; }
 if(m === 'battle') syncSuns(world, clock);
 if(m === 'battle'){
@@ -2707,10 +2728,13 @@ if(m.state==='run'){
 if(m.transparent !== want){ m.transparent = want; m.needsUpdate = true; }
 if(m.x > W+80) m.state = 'gone';
 if(m[0] > this.lastBeat && m[0] <= ahead){
+if(mode === 'nether'){
 if(n < 1){ ctx.rect(x, y, w, h); return; }
 if(n >= 90){
 if(n >= max) return;
-if(night === isNight) return;
+if(nether){
+if(nether){ g.addColorStop(0, 'rgba(130,40,18,0.95)'); g.addColorStop(1, 'rgba(60,14,8,0.95)'); }
+if(night === mode) return;
 if(now !== undefined) watch(now);
 if(o.angry){ p.rect(lx, ey - 1, 2, 1, pal.b); p.rect(lx + 1, ey, 1, 1, pal.b); p.rect(lx + 4 + gap, ey - 1, 2, 1, pal.b); p.rect(lx + 4 + gap, ey, 1, 1, pal.b); }
 if(o.blush){ p.px(lx - 1 < 0 ? 0 : lx - 1, ey + 3, pal.r); p.px(Math.min(w - 1, lx + 6 + gap), ey + 3, pal.r); }
@@ -3191,7 +3215,7 @@ newspaper: '报纸被打掉会暴怒加速',
 newspaper: { build: rig => buildPaper(rig, 'root') },
 newspaper: { coat: '#7a6d5a', pants: '#4a4036', tie: '#7a2a6a', shirt: '#efe8d4', glasses: true, hair: '#d8d8d0' },
 newspaper:{ name:'报纸僵尸', hp:200, acc:400, speed:13 },
-night = isNight;
+night = mode;
 night: { fill: ['rgba(40,44,84,0.95)', 'rgba(20,22,48,0.96)'], light: 'rgba(160,170,240,0.5)', dark: 'rgba(0,0,0,0.55)', edge: '#06070f' },
 noShadow();
 noShadow();
@@ -3860,9 +3884,11 @@ scene.add(battle, menu, preview);
 scene.add(env.group);
 scene.add(group);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.08;
 scene.environmentIntensity = 0.1;
 scene.environmentIntensity = 0.28;
 scene.fog = new Fog('#141c3a', 26, 62);
+scene.fog = new Fog('#2a0c06', 24, 60);
 scene.fog = new Fog('#cfe6f5', 34, 80);
 screen: !!def.screen, screenHitT: 0,
 screen: '弹道伤害只剩 1/4，炸弹破门',
@@ -3939,7 +3965,7 @@ st.spin = (st.spin || 0) + (env.dt || 0) * (k > 0.05 ? 28 : 1.5);
 stand(pv, key, size, at, faces, o = {}){
 stars.material.uniforms.t.value = t;
 stars.position.copy(camera.position);
-stars.visible = isNight; flies.visible = isNight; clouds.visible = !isNight;
+stars.visible = isNight; flies.visible = isNight; clouds.visible = day;
 startLevel(world, li);
 startSun = (startSun === undefined) ? 50 : startSun;
 state:'menu',
@@ -3955,8 +3981,10 @@ strength: { value: 0.35 },
 sun(){ this.tone(1046, 1046, 0.08, 'sine', 0.09); this.tone(1568, 1568, 0.1, 'sine', 0.07, 0.06); },
 sun.castShadow = true;
 sun.color.set('#9ab0ff'); sun.intensity = 0.95;
+sun.color.set('#ff8a40'); sun.intensity = 2.0;
 sun.color.set('#fff0d4'); sun.intensity = 2.5;
 sun.position.set(COLS / 2 + 7, 14, LAWN_D / 2 - 6);
+sun.position.set(COLS / 2 + 9, 9, LAWN_D / 2 - 8);
 sun.position.set(COLS / 2 - 7, 15, LAWN_D / 2 + 6);
 sun.renderOrder = moon.renderOrder = -9;
 sun.shadow.bias = -0.0004;
@@ -3967,7 +3995,7 @@ sun.target = sunTarget;
 sun:50, sunFlash:0,
 sunAt(p){ return p; },
 sunDir: { value: new Vector3(-0.4, 0.5, -0.75).normalize() }, sunColor: { value: new Color('#fff2c0') },
-sunDisc.visible = !isNight; moon.visible = isNight;
+sunDisc.visible = day; moon.visible = isNight;
 sunIcon(SUN_TARGET.x, SUN_TARGET.y, 1.0, t);
 sunIcon(W / 2 - 150, py + 92, 0.8, t);
 sunIcon(px + 92, py + 98, 0.95, t);
@@ -4048,9 +4076,12 @@ try { return fn(); }
 try{
 type, row,
 type, row, col, hp:def.hp, maxHp:def.hp,
+types:[['normal',3],['cone',3],['bucket',3],['vault',2],['newspaper',3],['screen',3],['archer',3],['bomber',3],['blinker',3]] },
 u.sunDir.value.set(-0.4, 0.5, -0.75).normalize(); u.sunColor.value.set('#fff2c0');
+u.sunDir.value.set(0.3, 0.25, -0.9).normalize(); u.sunColor.value.set('#ff9a50');
 u.sunDir.value.set(0.35, 0.42, -0.84).normalize(); u.sunColor.value.set('#8090c0');
 u.top.value.set('#060a1e'); u.mid.value.set('#1c2a58'); u.bottom.value.set('#101a20');
+u.top.value.set('#160404'); u.mid.value.set('#3c0f08'); u.bottom.value.set('#1c0a08');
 u.top.value.set('#3d8fe0'); u.mid.value.set('#c4e6ff'); u.bottom.value.set('#9ac870');
 ui.hotspots.length = 0;
 ui.hotspots.push({ x, y, w, h, id, action });
@@ -4348,11 +4379,14 @@ z.x = z.toX; z.state = 'walk'; z.poleLost = true;
 { name:'第 2 关 · 来者不善', count:27, slots:7, types:[['normal',5],['cone',3],['bucket',1],['vault',1],['newspaper',1]] },
 { name:'第 3 关 · 最终决战', count:44, slots:8, types:[['normal',4],['cone',3],['bucket',2],['vault',2],['newspaper',2],['screen',2],['archer',2],['bomber',2],['blinker',2]] },
 { name:'第 4 关 · 月夜突袭', count:46, slots:8, night:true, types:[['normal',3],['cone',3],['bucket',2],['vault',2],['newspaper',3],['screen',3],['archer',2],['bomber',2],['blinker',3]] },
+{ name:'第 5 关 · 烈焰下界', count:52, slots:8, night:true, nether:true,
 { spec: TALL, n: 300, w: 16, h: 16, s: [0.5, 0.75] },
 { spec: flower('corn', '#4a7aff', '#ffffff'), n: 14, w: 16, h: 16, s: [0.7, 0.85] },
 { spec: flower('dandelion', '#ffd23a', '#ffb020'), n: 26, w: 16, h: 16, s: [0.7, 0.85] },
 { spec: flower('poppy', '#e03030', '#2a2a2a'), n: 26, w: 16, h: 16, s: [0.7, 0.85] },
 { type: 'startQuiz' }, { disabled: !world.slots.length, size: 20, color: 'orange' });
+}
+}
 }
 }
 }
@@ -4949,6 +4983,7 @@ z.x = z.toX; z.state = 'walk'; z.poleLost = true;
 } else if(!bomberTarget(world, z)){
 } else if(check.reason === 'cooling' || check.reason === 'occupied' || check.reason === 'invalid-target'){
 } else if(hover){
+} else if(isNight){
 } else if(key==='Escape'){ clearSelection(ui); }
 } else if(p.type==='puff'){
 } else if(s.state==='fly'){
@@ -4960,6 +4995,8 @@ z.x = z.toX; z.state = 'walk'; z.poleLost = true;
 } else if(z.state==='vault'){
 } else if(z.type === 'archer'){
 } else if(z.type === 'blinker'){
+} else {
+} else {
 } else {
 } else {
 } else {

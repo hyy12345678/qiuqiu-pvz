@@ -21,4 +21,8 @@ export const LEVELS = [
   // E32：瞬移权重 3。L4 预告 10 种（+旗帜 11），E31 的紧凑排版升级为按行数计算。
   // 铁门 L4 权重 2→3：池子 9 种后加成稀释，E24 的"后半场常见"在 L4 掉到 2.27。
   { name:'第 4 关 · 月夜突袭', count:46, slots:8, night:true, types:[['normal',3],['cone',3],['bucket',2],['vault',2],['newspaper',3],['screen',3],['archer',2],['bomber',2],['blinker',3]] },
+  // E34：第 5 关 · 烈焰下界。night 之上加 nether：继承全部夜战规则（无天降、蘑菇不眠、+100 开局），
+  // 主题切成红黑岩浆光。全明星总攻：9 种全出场、无稀客权重，count 52 是全表最重的一关。
+  { name:'第 5 关 · 烈焰下界', count:52, slots:8, night:true, nether:true,
+    types:[['normal',3],['cone',3],['bucket',3],['vault',2],['newspaper',3],['screen',3],['archer',3],['bomber',3],['blinker',3]] },
 ];

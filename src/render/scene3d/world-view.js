@@ -10,7 +10,7 @@ import { W, H } from '../../core/constants.js';
 import { LEVELS } from '../../core/data/levels.js';
 import { PLANTS } from '../../core/data/plants.js';
 import { ZTYPES } from '../../core/data/zombies.js';
-import { isNight } from '../../core/world.js';
+import { isNight, isNether } from '../../core/world.js';
 import { inspectUseCard } from '../../core/actions.js';
 import { toX, rowZ, heightIn, rowOfY, PX, ROW_D, LAWN_D } from './coords.js';
 import { createRig, instantiate, resetPose } from './rig.js';
@@ -419,9 +419,11 @@ export function createWorldView(opts = {}){
     if(m !== mode){ fx.clear(); mode = m; }
     const inBattle = m === 'battle';
     const night = inBattle && isNight(world);
-    env.setTheme(night, scene);
-    RIM.color.value.set(night ? '#9fb4ff' : '#fff1d0');
-    RIM.strength.value = night ? 0.5 : 0.42;
+    // E34：主题三态——下界在夜战之上再切一层岩浆光；游戏逻辑（蘑菇、天降）仍只读 night
+    const theme = !inBattle ? 'day' : isNether(world) ? 'nether' : night ? 'night' : 'day';
+    env.setTheme(theme, scene);
+    RIM.color.value.set(theme === 'nether' ? '#ffb090' : night ? '#9fb4ff' : '#fff1d0');
+    RIM.strength.value = theme === 'nether' ? 0.55 : night ? 0.5 : 0.42;
     battle.visible = inBattle;
     menu.visible = !inBattle;
     preview.visible = false;

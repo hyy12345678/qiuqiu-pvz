@@ -111,7 +111,7 @@ test('依赖方向：core 不引用 render / ui / 装配', () => {
 test('render 对 core 的导入受只读白名单约束', () => {
   const allow = {
     'core/actions.js': ['inspectUseCard'],
-    'core/world.js': ['isNight'],
+    'core/world.js': ['isNight', 'isNether'],   // E34：视图与提示文案读下界判定（纯查询，与 isNight 同类）
     'core/entities.js': ['cellCX', 'cellFY'],
   };
   const offenders = [];

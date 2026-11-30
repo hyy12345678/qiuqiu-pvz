@@ -37,6 +37,10 @@
       "count": 1
     },
     {
+      "path": "tests/nether-level.test.mjs",
+      "count": 6
+    },
+    {
       "path": "tests/parity-tool.test.mjs",
       "count": 9
     },
@@ -66,7 +70,7 @@
     },
     {
       "path": "tests/render-background.test.mjs",
-      "count": 5
+      "count": 7
     },
     {
       "path": "tests/render-boundaries.test.mjs",
@@ -161,7 +165,7 @@
       "count": 6
     }
   ],
-  "total": 252,
+  "total": 260,
   "covered": [
     "tests/actions.test.mjs",
     "tests/fingerprint.test.mjs",
@@ -170,6 +174,7 @@
     "tests/inline.test.mjs",
     "tests/input.test.mjs",
     "tests/live-binding.test.mjs",
+    "tests/nether-level.test.mjs",
     "tests/parity-tool.test.mjs",
     "tests/plant-tiga.test.mjs",
     "tests/ports.test.mjs",

@@ -48,6 +48,10 @@ export function startLevel(world, li){
 // 昼夜判定：背景、天降太阳、蘑菇是否打盹都读这一处
 export function isNight(world){ return !!(LEVELS[world.level] && LEVELS[world.level].night); }
 
+// 下界判定：建立在 night 之上，继承全部夜战规则，额外切主题（E34）。
+// 核心逻辑不读它——蘑菇不眠与无天降都由 night 免费带过来；只有视图与文案读它。
+export function isNether(world){ return !!(LEVELS[world.level] && LEVELS[world.level].nether); }
+
 // 主页的特殊开关：打开后所有关卡都能直接进，关掉则回到真实进度（真实进度始终单独保存）
 export function toggleUnlockAll(world){
   world.unlockAll = !world.unlockAll;

@@ -20,10 +20,10 @@ const f = v => (Math.round(v * 1000) / 1000).toString();
 
 function record(){
   const lines = [];
-  for(const night of [false, true]){
+  for(const mode of ['day', 'night', 'nether']){
     const env = createEnvironment(), scene = new Scene();
-    env.setTheme(night, scene);
-    lines.push('# ' + (night ? 'night' : 'day') + ' fog ' + scene.fog.color.getHexString() + ' ' + f(scene.fog.near) + '-' + f(scene.fog.far) + ' env ' + f(scene.environmentIntensity));
+    env.setTheme(mode, scene);
+    lines.push('# ' + mode + ' fog ' + scene.fog.color.getHexString() + ' ' + f(scene.fog.near) + '-' + f(scene.fog.far) + ' env ' + f(scene.environmentIntensity));
     env.group.traverse(o => {
       if(o.isLight) lines.push('light ' + o.type + ' ' + o.color.getHexString() + ' ' + f(o.intensity) + (o.castShadow ? ' shadow' : ''));
       else if(o.isInstancedMesh) lines.push('instanced ' + o.count + ' x ' + o.geometry.attributes.position.count);

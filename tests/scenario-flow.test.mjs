@@ -41,7 +41,7 @@ test('场景F6–F7 首题答错立即开战且只带基础 50 阳光', () => {
 });
 
 test('场景H0–H1 关卡表为 4 关且只有第 4 关是夜战', () => {
-  assert.equal(LEVELS.length, 4, 'H0');
+  assert.equal(LEVELS.length, 5, 'H0');
   assert.equal(LEVELS[3].night, true, 'H1: 第 4 关应为夜战');
   assert.ok(LEVELS.slice(0, 3).every(level => !level.night), 'H1: 前三关不应标夜战');
 });
@@ -56,7 +56,7 @@ test('场景H2–H5 夜战开局补偿 100 阳光、提示生效、28 秒无天�
   h.world.t = 1;
   h.pump(28);
   assert.equal(h.world.suns.filter(sun => sun.fromSky).length, 0, 'H3: 夜关不应出现天降太阳');
-  assert.equal(h.view3d.view.env.night, true, 'H5: 夜战场景主题未切换');
+  assert.equal(h.view3d.view.env.night, 'night', 'H5: 夜战场景主题未切换');
 });
 
 test('场景H6–H8 白关无夜战补偿、20 秒内产出天降太阳且主题回到 day', () => {
@@ -65,5 +65,5 @@ test('场景H6–H8 白关无夜战补偿、20 秒内产出天降太阳且主题
   h.world.t = 1;
   h.pump(20);
   assert.ok(h.world.suns.some(sun => sun.fromSky), 'H7: 白关应产出天降太阳');
-  assert.equal(h.view3d.view.env.night, false, 'H8: 白关场景主题未还原');
+  assert.equal(h.view3d.view.env.night, 'day', 'H8: 白关场景主题未还原');
 });

@@ -15,16 +15,16 @@ c1 lineTo(6,96)
 c1 lineTo(6,10)
 c1 lineTo(10,10)
 c1 closePath()
-c1 createLinearGradient g3230(0,8,0,96)
-c1 g3230.addColorStop(0,rgba(34,64,52,0.94))
-c1 g3230.addColorStop(1,rgba(10,26,22,0.96))
-c1 fillStyle=g3230
+c1 createLinearGradient g3236(0,8,0,96)
+c1 g3236.addColorStop(0,rgba(34,64,52,0.94))
+c1 g3236.addColorStop(1,rgba(10,26,22,0.96))
+c1 fillStyle=g3236
 c1 fill()
-c1 createLinearGradient g3231(0,8,0,96)
-c1 g3231.addColorStop(0,#fff2b8)
-c1 g3231.addColorStop(0.400,#d8a238)
-c1 g3231.addColorStop(1,#8a5a12)
-c1 strokeStyle=g3231
+c1 createLinearGradient g3237(0,8,0,96)
+c1 g3237.addColorStop(0,#fff2b8)
+c1 g3237.addColorStop(0.400,#d8a238)
+c1 g3237.addColorStop(1,#8a5a12)
+c1 strokeStyle=g3237
 c1 lineWidth=3
 c1 stroke()
 c1 restore()
@@ -43,10 +43,10 @@ c1 lineTo(18,88)
 c1 lineTo(18,16)
 c1 lineTo(22,16)
 c1 closePath()
-c1 createLinearGradient g3232(0,8,0,96)
-c1 g3232.addColorStop(0,#fff4c0)
-c1 g3232.addColorStop(1,#e8b44a)
-c1 fillStyle=g3232
+c1 createLinearGradient g3238(0,8,0,96)
+c1 g3238.addColorStop(0,#fff4c0)
+c1 g3238.addColorStop(1,#e8b44a)
+c1 fillStyle=g3238
 c1 fill()
 c1 strokeStyle=#6a4208
 c1 lineWidth=2
@@ -69,10 +69,10 @@ c1 closePath()
 c1 fill()
 c1 restore()
 c1 save()
-c1 createRadialGradient g3233(46,42,2,46,42,24)
-c1 g3233.addColorStop(0,rgba(255,230,120,0.75))
-c1 g3233.addColorStop(1,rgba(255,200,60,0))
-c1 fillStyle=g3233
+c1 createRadialGradient g3239(46,42,2,46,42,24)
+c1 g3239.addColorStop(0,rgba(255,230,120,0.75))
+c1 g3239.addColorStop(1,rgba(255,200,60,0))
+c1 fillStyle=g3239
 c1 fillRect(22,18,48,48)
 c1 fillStyle=#ffe23a
 c1 fillRect(40,27,3,3)
@@ -192,11 +192,11 @@ c1 lineTo(148,90)
 c1 lineTo(148,14)
 c1 lineTo(152,14)
 c1 closePath()
-c1 createLinearGradient g3234(0,10,0,94)
-c1 g3234.addColorStop(0,#fff6d0)
-c1 g3234.addColorStop(0.500,#e8c070)
-c1 g3234.addColorStop(1,#a8742a)
-c1 fillStyle=g3234
+c1 createLinearGradient g3240(0,10,0,94)
+c1 g3240.addColorStop(0,#fff6d0)
+c1 g3240.addColorStop(0.500,#e8c070)
+c1 g3240.addColorStop(1,#a8742a)
+c1 fillStyle=g3240
 c1 fill()
 c1 strokeStyle=#5a3a08
 c1 lineWidth=2
@@ -215,10 +215,10 @@ c1 lineTo(152,74)
 c1 lineTo(152,28)
 c1 lineTo(154,28)
 c1 closePath()
-c1 createRadialGradient g3235(178,50,2,178,54,36)
-c1 g3235.addColorStop(0,#5fae7a)
-c1 g3235.addColorStop(1,#1c4434)
-c1 fillStyle=g3235
+c1 createRadialGradient g3241(178,50,2,178,54,36)
+c1 g3241.addColorStop(0,#5fae7a)
+c1 g3241.addColorStop(1,#1c4434)
+c1 fillStyle=g3241
 c1 fill()
 c1 save()
 c1 beginPath()
@@ -244,10 +244,10 @@ c1 textBaseline=middle
 c1 fillStyle=#3a2004
 c1 fillText(向日葵,178,19)
 c1 save()
-c1 createRadialGradient g3236(163,85,2,163,85,11.400)
-c1 g3236.addColorStop(0,rgba(255,230,120,0.75))
-c1 g3236.addColorStop(1,rgba(255,200,60,0))
-c1 fillStyle=g3236
+c1 createRadialGradient g3242(163,85,2,163,85,11.400)
+c1 g3242.addColorStop(0,rgba(255,230,120,0.75))
+c1 g3242.addColorStop(1,rgba(255,200,60,0))
+c1 fillStyle=g3242
 c1 fillRect(151.600,73.600,22.800,22.800)
 c1 fillStyle=#ffe23a
 c1 fillRect(161,80,1,1)
@@ -368,11 +368,11 @@ c1 lineTo(214,90)
 c1 lineTo(214,14)
 c1 lineTo(218,14)
 c1 closePath()
-c1 createLinearGradient g3237(0,10,0,94)
-c1 g3237.addColorStop(0,#fff6d0)
-c1 g3237.addColorStop(0.500,#e8c070)
-c1 g3237.addColorStop(1,#a8742a)
-c1 fillStyle=g3237
+c1 createLinearGradient g3243(0,10,0,94)
+c1 g3243.addColorStop(0,#fff6d0)
+c1 g3243.addColorStop(0.500,#e8c070)
+c1 g3243.addColorStop(1,#a8742a)
+c1 fillStyle=g3243
 c1 fill()
 c1 strokeStyle=#5a3a08
 c1 lineWidth=2
@@ -391,10 +391,10 @@ c1 lineTo(218,74)
 c1 lineTo(218,28)
 c1 lineTo(220,28)
 c1 closePath()
-c1 createRadialGradient g3238(244,50,2,244,54,36)
-c1 g3238.addColorStop(0,#5fae7a)
-c1 g3238.addColorStop(1,#1c4434)
-c1 fillStyle=g3238
+c1 createRadialGradient g3244(244,50,2,244,54,36)
+c1 g3244.addColorStop(0,#5fae7a)
+c1 g3244.addColorStop(1,#1c4434)
+c1 fillStyle=g3244
 c1 fill()
 c1 save()
 c1 beginPath()
@@ -420,10 +420,10 @@ c1 textBaseline=middle
 c1 fillStyle=#3a2004
 c1 fillText(豌豆射手,244,19)
 c1 save()
-c1 createRadialGradient g3239(229,85,2,229,85,11.400)
-c1 g3239.addColorStop(0,rgba(255,230,120,0.75))
-c1 g3239.addColorStop(1,rgba(255,200,60,0))
-c1 fillStyle=g3239
+c1 createRadialGradient g3245(229,85,2,229,85,11.400)
+c1 g3245.addColorStop(0,rgba(255,230,120,0.75))
+c1 g3245.addColorStop(1,rgba(255,200,60,0))
+c1 fillStyle=g3245
 c1 fillRect(217.600,73.600,22.800,22.800)
 c1 fillStyle=#ffe23a
 c1 fillRect(227,80,1,1)
@@ -560,11 +560,11 @@ c1 lineTo(280,90)
 c1 lineTo(280,14)
 c1 lineTo(284,14)
 c1 closePath()
-c1 createLinearGradient g3240(0,10,0,94)
-c1 g3240.addColorStop(0,#fff6d0)
-c1 g3240.addColorStop(0.500,#e8c070)
-c1 g3240.addColorStop(1,#a8742a)
-c1 fillStyle=g3240
+c1 createLinearGradient g3246(0,10,0,94)
+c1 g3246.addColorStop(0,#fff6d0)
+c1 g3246.addColorStop(0.500,#e8c070)
+c1 g3246.addColorStop(1,#a8742a)
+c1 fillStyle=g3246
 c1 fill()
 c1 strokeStyle=#5a3a08
 c1 lineWidth=2
@@ -583,10 +583,10 @@ c1 lineTo(284,74)
 c1 lineTo(284,28)
 c1 lineTo(286,28)
 c1 closePath()
-c1 createRadialGradient g3241(310,50,2,310,54,36)
-c1 g3241.addColorStop(0,#5fae7a)
-c1 g3241.addColorStop(1,#1c4434)
-c1 fillStyle=g3241
+c1 createRadialGradient g3247(310,50,2,310,54,36)
+c1 g3247.addColorStop(0,#5fae7a)
+c1 g3247.addColorStop(1,#1c4434)
+c1 fillStyle=g3247
 c1 fill()
 c1 save()
 c1 beginPath()
@@ -612,10 +612,10 @@ c1 textBaseline=middle
 c1 fillStyle=#3a2004
 c1 fillText(寒冰射手,310,19)
 c1 save()
-c1 createRadialGradient g3242(295,85,2,295,85,11.400)
-c1 g3242.addColorStop(0,rgba(255,230,120,0.75))
-c1 g3242.addColorStop(1,rgba(255,200,60,0))
-c1 fillStyle=g3242
+c1 createRadialGradient g3248(295,85,2,295,85,11.400)
+c1 g3248.addColorStop(0,rgba(255,230,120,0.75))
+c1 g3248.addColorStop(1,rgba(255,200,60,0))
+c1 fillStyle=g3248
 c1 fillRect(283.600,73.600,22.800,22.800)
 c1 fillStyle=#ffe23a
 c1 fillRect(293,80,1,1)
@@ -752,11 +752,11 @@ c1 lineTo(346,90)
 c1 lineTo(346,14)
 c1 lineTo(350,14)
 c1 closePath()
-c1 createLinearGradient g3243(0,10,0,94)
-c1 g3243.addColorStop(0,#fff6d0)
-c1 g3243.addColorStop(0.500,#e8c070)
-c1 g3243.addColorStop(1,#a8742a)
-c1 fillStyle=g3243
+c1 createLinearGradient g3249(0,10,0,94)
+c1 g3249.addColorStop(0,#fff6d0)
+c1 g3249.addColorStop(0.500,#e8c070)
+c1 g3249.addColorStop(1,#a8742a)
+c1 fillStyle=g3249
 c1 fill()
 c1 strokeStyle=#5a3a08
 c1 lineWidth=2
@@ -775,10 +775,10 @@ c1 lineTo(350,74)
 c1 lineTo(350,28)
 c1 lineTo(352,28)
 c1 closePath()
-c1 createRadialGradient g3244(376,50,2,376,54,36)
-c1 g3244.addColorStop(0,#5fae7a)
-c1 g3244.addColorStop(1,#1c4434)
-c1 fillStyle=g3244
+c1 createRadialGradient g3250(376,50,2,376,54,36)
+c1 g3250.addColorStop(0,#5fae7a)
+c1 g3250.addColorStop(1,#1c4434)
+c1 fillStyle=g3250
 c1 fill()
 c1 save()
 c1 beginPath()
@@ -804,10 +804,10 @@ c1 textBaseline=middle
 c1 fillStyle=#3a2004
 c1 fillText(土豆雷,376,19)
 c1 save()
-c1 createRadialGradient g3245(361,85,2,361,85,11.400)
-c1 g3245.addColorStop(0,rgba(255,230,120,0.75))
-c1 g3245.addColorStop(1,rgba(255,200,60,0))
-c1 fillStyle=g3245
+c1 createRadialGradient g3251(361,85,2,361,85,11.400)
+c1 g3251.addColorStop(0,rgba(255,230,120,0.75))
+c1 g3251.addColorStop(1,rgba(255,200,60,0))
+c1 fillStyle=g3251
 c1 fillRect(349.600,73.600,22.800,22.800)
 c1 fillStyle=#ffe23a
 c1 fillRect(359,80,1,1)
@@ -919,11 +919,11 @@ c1 lineTo(346,14)
 c1 lineTo(350,14)
 c1 closePath()
 c1 clip()
-c1 createLinearGradient g3246(319.200,0,343.200,0)
-c1 g3246.addColorStop(0,rgba(255,255,255,0))
-c1 g3246.addColorStop(0.500,rgba(255,255,255,0.4))
-c1 g3246.addColorStop(1,rgba(255,255,255,0))
-c1 fillStyle=g3246
+c1 createLinearGradient g3252(319.200,0,343.200,0)
+c1 g3252.addColorStop(0,rgba(255,255,255,0))
+c1 g3252.addColorStop(0.500,rgba(255,255,255,0.4))
+c1 g3252.addColorStop(1,rgba(255,255,255,0))
+c1 fillStyle=g3252
 c1 fillRect(319.200,10,24,84)
 c1 restore()
 c1 beginPath()
@@ -951,10 +951,10 @@ c1 lineTo(684,84)
 c1 lineTo(684,20)
 c1 lineTo(688,20)
 c1 closePath()
-c1 createLinearGradient g3247(0,16,0,88)
-c1 g3247.addColorStop(0,#6a8a80)
-c1 g3247.addColorStop(1,#2a4038)
-c1 fillStyle=g3247
+c1 createLinearGradient g3253(0,16,0,88)
+c1 g3253.addColorStop(0,#6a8a80)
+c1 g3253.addColorStop(1,#2a4038)
+c1 fillStyle=g3253
 c1 fill()
 c1 strokeStyle=#d8a238
 c1 lineWidth=2
@@ -1095,11 +1095,11 @@ c1 lineTo(604,614)
 c1 lineTo(606,614)
 c1 closePath()
 c1 clip()
-c1 createLinearGradient g3248(0,612,0,626)
-c1 g3248.addColorStop(0,#d8ff8a)
-c1 g3248.addColorStop(0.500,#6ad62a)
-c1 g3248.addColorStop(1,#2a8a10)
-c1 fillStyle=g3248
+c1 createLinearGradient g3254(0,612,0,626)
+c1 g3254.addColorStop(0,#d8ff8a)
+c1 g3254.addColorStop(0.500,#6ad62a)
+c1 g3254.addColorStop(1,#2a8a10)
+c1 fillStyle=g3254
 c1 fillRect(981,612,0,14)
 c1 restore()
 c1 strokeStyle=#2a2a2a
@@ -1150,10 +1150,10 @@ c1 fillStyle=#000000
 c1 fillRect(928,10,78,36)
 c1 fillStyle=#5a2c04
 c1 fillRect(930,40,74,4)
-c1 createLinearGradient g3249(0,12,0,42)
-c1 g3249.addColorStop(0,#e8901e)
-c1 g3249.addColorStop(1,#b0600e)
-c1 fillStyle=g3249
+c1 createLinearGradient g3255(0,12,0,42)
+c1 g3255.addColorStop(0,#e8901e)
+c1 g3255.addColorStop(1,#b0600e)
+c1 fillStyle=g3255
 c1 fillRect(930,12,74,28)
 c1 fillStyle=rgba(0,0,0,0.08)
 c1 fillRect(934,16,4,2)
@@ -1183,10 +1183,10 @@ c1 fillStyle=#000000
 c1 fillRect(846,10,78,36)
 c1 fillStyle=#0c2a58
 c1 fillRect(848,40,74,4)
-c1 createLinearGradient g3250(0,12,0,42)
-c1 g3250.addColorStop(0,#3a8ad8)
-c1 g3250.addColorStop(1,#1f5aa0)
-c1 fillStyle=g3250
+c1 createLinearGradient g3256(0,12,0,42)
+c1 g3256.addColorStop(0,#3a8ad8)
+c1 g3256.addColorStop(1,#1f5aa0)
+c1 fillStyle=g3256
 c1 fillRect(848,12,74,28)
 c1 fillStyle=rgba(0,0,0,0.08)
 c1 fillRect(852,16,4,2)
@@ -1221,8 +1221,8 @@ c1 strokeText(第 1 关 · 前院草坪,1008,60)
 c1 fillStyle=#fff8e0
 c1 fillText(第 1 关 · 前院草坪,1008,60)
 c1 restore()
-c1 createRadialGradient g3251(512,320,320,512,320,640)
-c1 g3251.addColorStop(0,rgba(0,0,0,0))
-c1 g3251.addColorStop(1,rgba(0,10,8,0.32))
-c1 fillStyle=g3251
+c1 createRadialGradient g3257(512,320,320,512,320,640)
+c1 g3257.addColorStop(0,rgba(0,0,0,0))
+c1 g3257.addColorStop(1,rgba(0,10,8,0.32))
+c1 fillStyle=g3257
 c1 fillRect(0,0,1024,640)

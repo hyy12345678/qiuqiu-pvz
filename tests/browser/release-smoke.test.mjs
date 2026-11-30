@@ -13,7 +13,8 @@ import fs from 'node:fs';
 import { DIST, launch, openRelease, clickLogical, tapLogical, digest, assertClean, cellScreen, regionStats } from './lib.mjs';
 
 // 逻辑坐标（1024×640）：这些是界面热点中心，不是业务常量。
-const MENU_LEVEL1 = [158, 333];
+// E34：菜单卡重排（5 张 × 175px），第 1 关卡中心 x=118
+const MENU_LEVEL1 = [118, 333];
 const PICK = [[250, 300], [370, 300], [490, 300], [250, 400]];   // 向日葵 / 豌豆 / 寒冰 / 坚果
 const START = [837, 575];
 const ANSWER = [380, 409];

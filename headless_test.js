@@ -305,7 +305,7 @@ WV.update('battle', G, UI, 0.1, 400);               // 暴怒
 G.zombies.splice(G.zombies.indexOf(nzDraw), 1);
 
 // ===== 场景 H：夜间关卡（无天降太阳、开局补偿阳光） =====
-if(LEVELS.length !== 4) throw new Error('H0: expected 4 levels, got ' + LEVELS.length);
+if(LEVELS.length !== 5) throw new Error('H0: expected 5 levels, got ' + LEVELS.length);   // E34：下界入列
 if(!LEVELS[3].night) throw new Error('H1: level 4 is not a night level');
 startLevel(G, 3); pump(0.2);            // 渲染夜战选卡界面
 beginPlay(G, 50);
@@ -315,14 +315,14 @@ G.t = 1;
 pump(28);
 if(G.suns.some(s => s.fromSky)) throw new Error('H3: night level spawned sky sun');
 WV.update('battle', G, UI, 0.2, 400);
-if(WV.env.night !== true) throw new Error('H5: night scene not rendered');
+if(WV.env.night !== 'night') throw new Error('H5: night scene not rendered');   // E34：主题 API 三态化
 // 白天关卡应正常天降太阳
 startLevel(G, 0); G.slots = []; G.slots.push({type:'sunflower',cool:0}); beginPlay(G, 50);
 if(G.sun !== 50) throw new Error('H6: day level should not get the night bonus, got ' + G.sun);
 G.t = 1; pump(20);
 if(!G.suns.some(s => s.fromSky)) throw new Error('H7: day level produced no sky sun');
 WV.update('battle', G, UI, 0.3, 400);
-if(WV.env.night !== false) throw new Error('H8: day scene not restored');
+if(WV.env.night !== 'day') throw new Error('H8: day scene not restored');
 
 // ===== 场景 I：蘑菇与咖啡豆（白天打盹 → 咖啡豆唤醒；夜里落地即开工） =====
 function press(lx, ly){ globalThis.__canvasHandlers.get('mousedown')({ clientX:lx, clientY:ly, button:0 }); }

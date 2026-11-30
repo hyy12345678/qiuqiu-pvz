@@ -394,11 +394,27 @@ export function createEnvironment(){
 
   let night = null;
   const skyDir = new Vector3();
-  function setTheme(isNight, scene){
-    if(night === isNight) return;
-    night = isNight;
+  // E34：入参从布尔改为 'day' | 'night' | 'nether'。几何与贴图三态共享（E28 的教训），
+  // 下界只用灯光、雾、天空与发光件换皮：岩浆橙的主光把绿草坪压成焦土色。
+  function setTheme(mode, scene){
+    const isNight = mode === 'night';
+    if(night === mode) return;
+    night = mode;
     const u = sky.material.uniforms;
-    if(isNight){
+    if(mode === 'nether'){
+      // 烈焰下界：近黑的暗红天、焦糖浓雾（24 起雾，压出灼烧感）、低角度岩浆橙主光
+      hemi.color.set('#a04830'); hemi.groundColor.set('#22100a'); hemi.intensity = 0.5;
+      sun.color.set('#ff8a40'); sun.intensity = 2.0;
+      sun.position.set(COLS / 2 + 9, 9, LAWN_D / 2 - 8);
+      fill.color.set('#c05028'); fill.intensity = 0.4;
+      u.top.value.set('#160404'); u.mid.value.set('#3c0f08'); u.bottom.value.set('#1c0a08');
+      u.sunDir.value.set(0.3, 0.25, -0.9).normalize(); u.sunColor.value.set('#ff9a50');
+      M.window.color.setRGB(2.8, 1.4, 0.7);
+      M.lamp.color.setRGB(3.0, 1.5, 0.6); M.glow.color.setRGB(3.0, 1.5, 0.6);
+      M.beam.opacity = 0.1;
+      scene.fog = new Fog('#2a0c06', 24, 60);
+      scene.environmentIntensity = 0.08;
+    } else if(isNight){
       hemi.color.set('#4a5aa0'); hemi.groundColor.set('#10161c'); hemi.intensity = 0.42;
       sun.color.set('#9ab0ff'); sun.intensity = 0.95;
       sun.position.set(COLS / 2 + 7, 14, LAWN_D / 2 - 6);
@@ -423,9 +439,11 @@ export function createEnvironment(){
       scene.fog = new Fog('#cfe6f5', 34, 80);
       scene.environmentIntensity = 0.28;
     }
-    for(const b of M.beamMeshes) b.visible = isNight;
-    stars.visible = isNight; flies.visible = isNight; clouds.visible = !isNight;
-    sunDisc.visible = !isNight; moon.visible = isNight;
+    // E34：下界没有天——星、月、云、萤火全隐；窗灯与光柱两种夜都亮
+    const day = mode === 'day';
+    for(const b of M.beamMeshes) b.visible = isNight || mode === 'nether';
+    stars.visible = isNight; flies.visible = isNight; clouds.visible = day;
+    sunDisc.visible = day; moon.visible = isNight;
   }
 
   const tmp = new Vector3();

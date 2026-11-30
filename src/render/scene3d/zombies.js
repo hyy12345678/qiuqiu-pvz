@@ -24,6 +24,9 @@ const LOOKS = {
   // E31：炸弹僵尸。非人形：四条短腿 + 高方身 + 方头，苔绿底色 + 深色斑块。
   // 造型与脸都是原创纹样，不复刻任何既有像素画。
   bomber:    { skin: '#4f9a3a', spot: '#2f6e22' },
+  // E32：瞬移僵尸。细长黑紫的高个子：夜色一样的皮肤，只有一双紫眼睛在发光。
+  // 威胁全在"它在哪里"而不是"它多硬"，脸必须一眼认出"这不是走路的那个"。
+  blinker:   { coat: '#1c1428', pants: '#241a34', tie: null, shirt: '#2c2040', skin: '#241a30', skull: true },
 };
 
 // ---- 贴图 ----
@@ -244,6 +247,11 @@ function zombieBuild(type){
     if(type === 'vault'){ rig.pivot('acc', 'foreF', [0.5, -6, 0], [0, 0, 1.2]); buildPole(rig, 'acc'); }
     // E30：射手。弓挂前手；-1.5 的枢轴角在抬臂（约 1.5）时把弓转回竖直。
     if(type === 'archer'){ rig.pivot('bow', 'foreF', [0.5, -6, 0], [0, 0, -1.5]); buildBow(rig, 'bow'); }
+    // E32：瞬移的高个子。骷髅脸太暗看不清眼——挂两粒紫光眼睛（'e' 发光件，同暴怒红眼的做法）
+    if(type === 'blinker'){
+      rig.pivot('gaze', 'head', [0, 5.2, 0]);
+      for(const s of [2.2, -2]) rig.box('gaze', 'e', [1.5, 1.1, 1.5], [4.2, 0, s], null, { tint: '#b478e8' });
+    }
     if(type === 'newspaper'){
       rig.pivot('rage', 'head');
       for(const z of [2.2, -2]) rig.box('rage', 'e', [0.6, 1.4, 1.6], [4.2, 5.2, z], null, { tint: '#ff3018' });
@@ -253,6 +261,7 @@ function zombieBuild(type){
 
 // ---- 动画 ----
 const ANGRY = new Color(1.15, 0.62, 0.55), FROZEN = new Color(0.62, 0.85, 1.25), ASH = new Color(0.12, 0.11, 0.1);
+const BLINK_TINT = new Color(0.85, 0.62, 1.35);   // E32：闪现残影的紫闪
 // E31：炸弹僵尸的姿态。走路四腿对角摆、引信期膨胀白闪（进度从 fuseT 推导，不加渲染字段）、
 // 死亡灰烬化压扁沉地。env.tint / env.fade 的语义与通用分支一致。
 const BOMB_FLASH = new Color(1, 1, 1);
@@ -413,6 +422,7 @@ function zombieAnimate(inst, z, t, env){
   if(!env.tint){
     if(z.angry) env.tint = ANGRY;
     else if((z.slowT || 0) > 0) env.tint = FROZEN;
+    else if((z.blinkFxT || 0) > 0) env.tint = BLINK_TINT;   // E32：闪现后 0.25s 紫闪
   }
 }
 function pulse(k){ return k * k * (3 - 2 * k); }

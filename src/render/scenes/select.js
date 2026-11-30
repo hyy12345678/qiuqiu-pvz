@@ -19,6 +19,7 @@ const TIPS = {
   screen: '弹道伤害只剩 1/4，炸弹破门',
   archer: '停在远处放箭，坚果墙挡箭',
   bomber: '靠近植物会自爆，提前打爆它',
+  blinker: '闪现前进还会换行，寒冰拖住它',
   flag: '总攻的领头人',
 };
 
@@ -124,15 +125,19 @@ export function renderSelect(t, world, ui){
   ctx.strokeStyle = 'rgba(255,230,170,0.35)'; ctx.lineWidth = 1.5; ctx.stroke();
   ctx.restore();
   const types = lv.types.map(tp => tp[0]).concat(['flag']);
-  // E31：L4 现在预告 10 种，2×5 排不下 58px 行距——条目 ≥9 时切紧凑排版（肖像与行距都收）。
-  const compact = types.length >= 9;
-  const pitch = compact ? 46 : 58, pw2 = compact ? 40 : 46, ph2 = compact ? 42 : 54;
+  // E31：条目多起来后排不下 58px 行距——按行数算肖像高度与行距（E32 从两档开关升级）：
+  // 8 种回到原版观感，9 种 45px，11 种 37px；248 的面板 12 种（6 行）是这套排版的极限。
+  const rows = Math.ceil(types.length / 2);
+  const ph = Math.max(32, Math.min(54, Math.floor((248 - 10) / rows) - 2));
+  const pitch = rows > 1 ? (238 - ph) / (rows - 1) : 0;
+  const pw2 = Math.round(ph * 46 / 54);
   for(let k = 0; k < types.length; k++){
     const col = k % 2, row = Math.floor(k / 2);
     const x = zx + 12 + col * 160, y = zy + 10 + row * pitch;
-    portrait(getIcon('head', types[k]), ZTYPES[types[k]].name, x, y, pw2, ph2, { color: '#7f9a6c' });
-    drawText(ZTYPES[types[k]].name, x + (compact ? 46 : 52), y + (compact ? 15 : 18), compact ? 12 : 13, '#fff8e0', null, 0, 'left', '900');
-    drawText(TIPS[types[k]] || '', x + (compact ? 46 : 52), y + (compact ? 33 : 38), compact ? 9.5 : 10.5, '#c8dcc0', null, 0, 'left', '700');
+    portrait(getIcon('head', types[k]), ZTYPES[types[k]].name, x, y, pw2, ph, { color: '#7f9a6c' });
+    const tx = x + Math.round(pw2) + 6;
+    drawText(ZTYPES[types[k]].name, tx, y + ph * 0.33, ph < 50 ? 12 : 13, '#fff8e0', null, 0, 'left', '900');
+    drawText(TIPS[types[k]] || '', tx, y + ph * 0.7, ph < 50 ? 9.5 : 10.5, '#c8dcc0', null, 0, 'left', '700');
   }
   if(types.length < 8){
     const tip = lv.night ? '夜战：天上不掉太阳，靠向日葵与阳光菇' : '白天蘑菇会打盹，用咖啡豆唤醒它';

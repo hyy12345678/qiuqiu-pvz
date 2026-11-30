@@ -12,7 +12,7 @@
 <body>
 <canvas id="game"></canvas>
 <script>
-/* build: v0.1.0 pretty · src d2c2e813 */
+/* build: v0.1.0 pretty · src 70648b3d */
 "use strict";
 (() => {
   // src/core/rng.js
@@ -283,6 +283,11 @@
       this.tone(2400, 1800, 1.4, "sine", 0.012);
     },
     // E31：引信嘶嘶声，与 1.5s 倒计时同长
+    blink() {
+      this.tone(880, 190, 0.18, "sine", 0.06);
+      this.tone(1760, 380, 0.14, "triangle", 0.03);
+    },
+    // E32：闪现破空——八度双音一坠
     angry() {
       this.tone(150, 62, 0.4, "sawtooth", 0.14);
       this.noise(0.32, 0.09, 620, 0.04);
@@ -327,12 +332,15 @@
     // E30：加入射手僵尸。权重 1 → 2 与 E24 铁门同一次修正：实测权重 1 时 40 局有 8 局一只不来，
     // "偶尔来个怪东西"玩家学不会。权重 2 + 进度门槛后是"后半场常见"。
     // E31：加入炸弹僵尸（权重 2 直接起步，E30 的实测经验不再重蹈权重 1 的覆辙）。
-    { name: "第 3 关 · 最终决战", count: 44, slots: 8, types: [["normal", 4], ["cone", 3], ["bucket", 2], ["vault", 2], ["newspaper", 2], ["screen", 2], ["archer", 2], ["bomber", 2]] },
+    // E32：加入瞬移僵尸。权重 1 → 2 又是同一次修正（+1 实测每局平均 1.7 只、7/40 局空手）。
+    { name: "第 3 关 · 最终决战", count: 44, slots: 8, types: [["normal", 4], ["cone", 3], ["bucket", 2], ["vault", 2], ["newspaper", 2], ["screen", 2], ["archer", 2], ["bomber", 2], ["blinker", 2]] },
     // E20：52 → 46。原曲线是 1.0 → 3.0 → 4.6 → 5.6，L3→L4 的台阶最陡且时长 385s（6.4 分钟）偏长。
     // 削到 46 后约 5.0×，时长降到约 340s。
     // E30：射手权重 2。夜战里它和铁门一起构成"换打法"的双重压力。
     // E31：炸弹权重 2。至此 L4 预告 9 种（+旗帜 10），选关面板与菜单卡片都做了自适应排版。
-    { name: "第 4 关 · 月夜突袭", count: 46, slots: 8, night: true, types: [["normal", 3], ["cone", 3], ["bucket", 2], ["vault", 2], ["newspaper", 3], ["screen", 2], ["archer", 2], ["bomber", 2]] }
+    // E32：瞬移权重 3。L4 预告 10 种（+旗帜 11），E31 的紧凑排版升级为按行数计算。
+    // 铁门 L4 权重 2→3：池子 9 种后加成稀释，E24 的"后半场常见"在 L4 掉到 2.27。
+    { name: "第 4 关 · 月夜突袭", count: 46, slots: 8, night: true, types: [["normal", 3], ["cone", 3], ["bucket", 2], ["vault", 2], ["newspaper", 3], ["screen", 3], ["archer", 2], ["bomber", 2], ["blinker", 3]] }
   ];
 
   // src/core/ports.js
@@ -382,15 +390,23 @@
   // src/core/waves.js
   var SPAWN_GATE = {
     // 类型: [首次出现的进度下限, 权重加成]
-    screen: [0.55, 2],
+    // E32 追记：出怪池到 9 种后，所有"改变打法"僵尸的加成都被稀释了一档——
+    // 铁门与射手的"后半场常见"断言在瞬移入场后变红（2.08/1.85），
+    // 加成各提一档。新僵尸入池时记得回来量一遍老牌的分布。
+    screen: [0.55, 3],
     // E30：射手同样走"后半场登场"。远程拆防如果在铺防期出现，玩家还没建好坚果就先被拆，
     // 和 E24 里铁门的问题同构：先"明确登场"，再"反复出现"。
-    archer: [0.5, 1],
+    archer: [0.5, 2],
     // E31：炸弹同样。自爆敌人要是混在铺防期出现，一次交换就能拆掉刚建好的防线，
     // 前 150 秒的节奏应该是"先学会打它"，而不是"先被它吓到"。
     // 门槛加成 +2（射手是 +1）：实测 +1 时每局平均 1.9 只差一点，而且炸弹成群冲来
     // 本来就是方块游戏的画面语言——后半场常见比稀客好。
-    bomber: [0.5, 2]
+    bomber: [0.5, 2],
+    // E32：瞬移同样走"后半场登场"。机动型敌人要在铺防期出现，等于告诉玩家
+    // "前排布满也没用"——布防观念得先靠常规波次建立，再被它打破。
+    // 门槛加成 +2（与铁门、炸弹同档）：+1 实测 L4 每局平均 1.4 只，
+    // 池子已经 9 种，加成不跟上就稀释成稀客。
+    blinker: [0.55, 2]
   };
   function pickType(lv, prog, rng) {
     const pool = lv.types.map(([t, w]) => {
@@ -1222,11 +1238,12 @@
       ["🚪", "铁门僵尸：弹道伤害只剩 1/4，用炸弹、光线或堆火力"],
       ["🏹", "射手僵尸：停在远处朝植物放箭，用坚果墙挡箭"],
       ["💣", "炸弹僵尸：靠近植物会自爆！提前打爆它，或铲掉植物拆引信"],
+      ["✨", "瞬移僵尸：会闪现跳过防线还会换行！用寒冰射手冻住它"],
       ["🌙", "夜间关卡：天上不掉太阳，开局多给 100 阳光"],
       ["🏁", "小推车是最后防线，消灭全部僵尸即可过关"]
     ];
     for (let i = 0; i < lines.length; i++) {
-      const y = py + 60 + i * 24;
+      const y = py + 60 + i * 23;
       if (i % 2 === 0) {
         const g2 = "rgba(255,255,255,0.05)";
         drawRow(px + 26, y - 12, pw - 52, 23, g2);
@@ -1281,7 +1298,10 @@
     archer: { name: "射手僵尸", hp: 200, acc: 0, speed: 16, ranged: true },
     // E31：炸弹僵尸。第一个自爆敌人——用自己的命换你 3×3 格的植物。
     // 反制是「提前打爆它，或操纵它在哪里爆」：土豆雷埋雷、铲子拆引信、友军伤害。
-    bomber: { name: "炸弹僵尸", hp: 200, acc: 0, speed: 18, bomber: true }
+    bomber: { name: "炸弹僵尸", hp: 200, acc: 0, speed: 18, bomber: true },
+    // E32：瞬移僵尸。机动型——周期性闪现前进、三成概率换行，坚果墙挡不住它。
+    // 反制是「冻住它，或在场子中段布火力」：寒冰拖充能、落点随机逼你放弃一字排开。
+    blinker: { name: "瞬移僵尸", hp: 500, acc: 0, speed: 13, blink: true }
   };
 
   // src/render/scenes/select.js
@@ -1294,6 +1314,7 @@
     screen: "弹道伤害只剩 1/4，炸弹破门",
     archer: "停在远处放箭，坚果墙挡箭",
     bomber: "靠近植物会自爆，提前打爆它",
+    blinker: "闪现前进还会换行，寒冰拖住它",
     flag: "总攻的领头人"
   };
   function renderSelect(t, world, ui) {
@@ -1424,14 +1445,17 @@
     ctx.stroke();
     ctx.restore();
     const types = lv.types.map((tp) => tp[0]).concat(["flag"]);
-    const compact = types.length >= 9;
-    const pitch = compact ? 46 : 58, pw2 = compact ? 40 : 46, ph2 = compact ? 42 : 54;
+    const rows = Math.ceil(types.length / 2);
+    const ph = Math.max(32, Math.min(54, Math.floor((248 - 10) / rows) - 2));
+    const pitch = rows > 1 ? (238 - ph) / (rows - 1) : 0;
+    const pw2 = Math.round(ph * 46 / 54);
     for (let k = 0; k < types.length; k++) {
       const col = k % 2, row = Math.floor(k / 2);
       const x = zx + 12 + col * 160, y = zy + 10 + row * pitch;
-      portrait(getIcon("head", types[k]), ZTYPES[types[k]].name, x, y, pw2, ph2, { color: "#7f9a6c" });
-      drawText(ZTYPES[types[k]].name, x + (compact ? 46 : 52), y + (compact ? 15 : 18), compact ? 12 : 13, "#fff8e0", null, 0, "left", "900");
-      drawText(TIPS[types[k]] || "", x + (compact ? 46 : 52), y + (compact ? 33 : 38), compact ? 9.5 : 10.5, "#c8dcc0", null, 0, "left", "700");
+      portrait(getIcon("head", types[k]), ZTYPES[types[k]].name, x, y, pw2, ph, { color: "#7f9a6c" });
+      const tx = x + Math.round(pw2) + 6;
+      drawText(ZTYPES[types[k]].name, tx, y + ph * 0.33, ph < 50 ? 12 : 13, "#fff8e0", null, 0, "left", "900");
+      drawText(TIPS[types[k]] || "", tx, y + ph * 0.7, ph < 50 ? 9.5 : 10.5, "#c8dcc0", null, 0, "left", "700");
     }
     if (types.length < 8) {
       const tip = lv.night ? "夜战：天上不掉太阳，靠向日葵与阳光菇" : "白天蘑菇会打盹，用咖啡豆唤醒它";
@@ -1996,6 +2020,9 @@
       color: "#5a5a52"
     });
   }
+  function addBlinkPuff(world, x, y) {
+    for (let k = 0; k < 10; k++) world.visual.parts.push({ x: x + rand(world.fxRng, -14, 14), y: y + rand(world.fxRng, -30, 10), vx: rand(world.fxRng, -40, 40), vy: rand(world.fxRng, -70, 10), g: -40, life: rand(world.fxRng, 0.25, 0.55), max: 0.55, size: rand(world.fxRng, 2.5, 5.5), color: ["#b478e8", "#8f5ad0", "#dcc0f0"][k % 3] });
+  }
   function addPeaSplat(world, x, y, type) {
     const cols = type === "snow" ? ["#bfe9ff", "#8fd0f2"] : type === "fire" ? ["#ff9a2e", "#ffd23e"] : type === "ball" ? ["#e8483c", "#ffd23e"] : type === "bullet" ? ["#e8edf2", "#8d949c"] : type === "spore" ? ["#dcc0f0", "#b478e0"] : type === "beam" ? ["#dff6ff", "#8fd8ff"] : type === "arrow" ? ["#e8e2d2", "#b0a892"] : ["#8fd44a", "#b8e88a"];
     for (let k = 0; k < 9; k++) world.visual.parts.push({ x, y, vx: rand(world.fxRng, -100, 100), vy: rand(world.fxRng, -100, 45), g: 250, life: rand(world.fxRng, 0.2, 0.45), max: 0.45, size: rand(world.fxRng, 2, 5.5), color: cols[k % 2] });
@@ -2222,6 +2249,10 @@
       // E30：射手的放箭冷却（别的僵尸恒为 0，不参与任何分支）
       fuseT: 0,
       // E31：炸弹的引信倒计时（同上，只有 bomber 分支读它）
+      blinkT: def.blink ? rand(world.rng, 2, 4) : 0,
+      // E32：瞬移的充能。首跳短一点，别让它白走太久
+      blinkFxT: 0,
+      // E32：闪现残影计时（模拟层写、渲染层读，同 screenHitT 模式）
       paper: type === "newspaper" ? ZTYPES.newspaper.acc : 0,
       angry: false,
       screen: !!def.screen,
@@ -2411,7 +2442,10 @@
     archer: "射手僵尸来了！它在远处放箭，快种坚果墙挡住！",
     // E31：炸弹僵尸。自爆的"交换"不解释的话只是"莫名其妙炸了"——
     // 首见把"提前打爆"说出来，拆引信是留给玩家自己发现的进阶技巧。
-    bomber: "炸弹僵尸来了！它靠近植物会自爆，快提前打爆它！"
+    bomber: "炸弹僵尸来了！它靠近植物会自爆，快提前打爆它！",
+    // E32：瞬移僵尸。不解释的话它是"莫名其妙就到家门口了"——
+    // 首见把"寒冰冻住"说出来，中段布防是留给玩家自己悟的进阶技巧。
+    blinker: "瞬移僵尸来了！它会闪现跳过防线，快用寒冰射手冻住它！"
   };
   var ARCHER_RANGE = CW * 4.25;
   var ARCHER_DMG = 55;
@@ -2420,6 +2454,10 @@
   var ARROW_VX = -300;
   var BOMBER_TRIGGER = 70;
   var BOMBER_FUSE = 1.5;
+  var BLINK_MIN = CW * 1.2;
+  var BLINK_MAX = CW * 2.2;
+  var BLINK_ROW_CHANCE = 0.3;
+  var BLINK_FLOOR = LX + 20;
   function updatePlay(world, dt) {
     world.t += dt;
     if (world.visual.nightHint > 0) world.visual.nightHint -= dt;
@@ -2712,6 +2750,7 @@
       }
       if (z.slowT > 0) z.slowT -= dt;
       if (z.screenHitT > 0) z.screenHitT = Math.max(0, z.screenHitT - dt);
+      if (z.blinkFxT > 0) z.blinkFxT = Math.max(0, z.blinkFxT - dt);
       const slowMul = z.slowT > 0 ? 0.45 : 1;
       if (t <= 0) continue;
       if (z.state === "walk") {
@@ -2759,6 +2798,20 @@
               z.state = "shoot";
               z.fireT = ARCHER_WINDUP;
               world.ports.sound("groan");
+            }
+          } else if (z.type === "blinker") {
+            z.blinkT -= dt * slowMul;
+            if (z.blinkT <= 0) {
+              const fromX2 = z.x, fromRow = z.row;
+              z.x = Math.max(z.x - rand(world.rng, BLINK_MIN, BLINK_MAX), BLINK_FLOOR);
+              if (world.rng() < BLINK_ROW_CHANCE) {
+                z.row = (z.row + randi(world.rng, 1, ROWS - 1)) % ROWS;
+              }
+              z.blinkT = rand(world.rng, 4, 6);
+              z.blinkFxT = 0.25;
+              addBlinkPuff(world, fromX2, LY + (fromRow + 1) * CH - 40);
+              addBlinkPuff(world, z.x, LY + (z.row + 1) * CH - 40);
+              world.ports.sound("blink");
             }
           }
         }
@@ -33964,7 +34017,10 @@ void main() {
     archer: { coat: "#7d7a6a", pants: "#5a5850", tie: null, shirt: "#ded9c8", skin: "#e6e2d2", skull: true },
     // E31：炸弹僵尸。非人形：四条短腿 + 高方身 + 方头，苔绿底色 + 深色斑块。
     // 造型与脸都是原创纹样，不复刻任何既有像素画。
-    bomber: { skin: "#4f9a3a", spot: "#2f6e22" }
+    bomber: { skin: "#4f9a3a", spot: "#2f6e22" },
+    // E32：瞬移僵尸。细长黑紫的高个子：夜色一样的皮肤，只有一双紫眼睛在发光。
+    // 威胁全在"它在哪里"而不是"它多硬"，脸必须一眼认出"这不是走路的那个"。
+    blinker: { coat: "#1c1428", pants: "#241a34", tie: null, shirt: "#2c2040", skin: "#241a30", skull: true }
   };
   function faceTex(type, L) {
     const SK = L.skin || SKIN2;
@@ -34209,6 +34265,10 @@ void main() {
         rig.pivot("bow", "foreF", [0.5, -6, 0], [0, 0, -1.5]);
         buildBow(rig, "bow");
       }
+      if (type === "blinker") {
+        rig.pivot("gaze", "head", [0, 5.2, 0]);
+        for (const s of [2.2, -2]) rig.box("gaze", "e", [1.5, 1.1, 1.5], [4.2, 0, s], null, { tint: "#b478e8" });
+      }
       if (type === "newspaper") {
         rig.pivot("rage", "head");
         for (const z of [2.2, -2]) rig.box("rage", "e", [0.6, 1.4, 1.6], [4.2, 5.2, z], null, { tint: "#ff3018" });
@@ -34218,6 +34278,7 @@ void main() {
   var ANGRY = new Color(1.15, 0.62, 0.55);
   var FROZEN = new Color(0.62, 0.85, 1.25);
   var ASH = new Color(0.12, 0.11, 0.1);
+  var BLINK_TINT = new Color(0.85, 0.62, 1.35);
   var BOMB_FLASH = new Color(1, 1, 1);
   function bomberPose(inst, z, t, env) {
     const pv = inst.pv;
@@ -34401,6 +34462,7 @@ void main() {
     if (!env.tint) {
       if (z.angry) env.tint = ANGRY;
       else if ((z.slowT || 0) > 0) env.tint = FROZEN;
+      else if ((z.blinkFxT || 0) > 0) env.tint = BLINK_TINT;
     }
   }
   function pulse2(k) {
@@ -35556,6 +35618,7 @@ void main() {
       const holder = new Group();
       holder.add(inst.root);
       holder.rotation.y = ZOMBIE_YAW;
+      if (z.type === "blinker") holder.scale.setScalar(1.12);
       const b = blob(0.7);
       const g2 = new Group();
       g2.add(holder, b);
@@ -35806,7 +35869,9 @@ void main() {
         ["plant", "cherry", 2.25, 7.1, 1],
         // E30：射手站草坪中段（qiuqiu 与铁门之间的空地），E22 的教训：菜单阵容是写死的，新角色要记得登记
         // E31：炸弹怪站前排草脚（cherry 与铁门之间的空地）
+        // E32：瞬移的高个子站在射手身后半步的阴影里
         ["zombie", "archer", 4.7, 5.3, 1.05],
+        ["zombie", "blinker", 5.35, 4.55, 1.15],
         ["zombie", "bomber", 4.4, 7.3, 0.9],
         ["zombie", "screen", 5.6, 6.4, 1.05],
         ["zombie", "newspaper", 6.6, 6, 1.05],

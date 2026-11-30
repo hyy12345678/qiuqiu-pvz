@@ -162,12 +162,13 @@ ZOMBIE_MODELS[type].animate(inst, { type, row: 0, x: 0, state: 'walk', animT: 0.
 ZOMBIE_MODELS[z.type] ? ZOMBIE_MODELS[z.type].animate(v.inst, z, t, e) : ZOMBIE_MODELS.normal.animate(v.inst, z, t, e);
 ['plant', 'qiuqiu', 3.6, 6.5, 1.35], ['plant', 'tiga', 0.4, 4.9, 1.1], ['plant', 'cherry', 2.25, 7.1, 1.0],
 ['plant', 'sunflower', 0.9, 6.3, 1.25], ['plant', 'peashooter', 1.75, 6.55, 1.2], ['plant', 'wallnut', 2.6, 6.2, 1.15],
-['zombie', 'archer', 4.7, 5.3, 1.05], ['zombie', 'bomber', 4.4, 7.3, 0.9], ['zombie', 'screen', 5.6, 6.4, 1.05], ['zombie', 'newspaper', 6.6, 6.0, 1.05], ['zombie', 'bucket', 7.4, 6.6, 1.1],
+['zombie', 'archer', 4.7, 5.3, 1.05], ['zombie', 'blinker', 5.35, 4.55, 1.15], ['zombie', 'bomber', 4.4, 7.3, 0.9], ['zombie', 'screen', 5.6, 6.4, 1.05], ['zombie', 'newspaper', 6.6, 6.0, 1.05], ['zombie', 'bucket', 7.4, 6.6, 1.1],
 ['zombie', 'cone', 8.3, 6.1, 1.1], ['zombie', 'normal', 9.1, 6.7, 1.15], ['zombie', 'flag', 8.9, 5.0, 1.0],
 ['⌨', '数字键 1-8 可快速选卡，P 暂停，Esc 取消，M 切音乐'],
 ['☀', '点击天上掉落的阳光或向日葵产出的阳光，收集阳光资源'],
 ['☕', '蘑菇夜里直接开工；白天种下会打盹，用咖啡豆唤醒'],
 ['⛏', '铲子可以移除已种下的植物（点铲子后再点植物）'],
+['✨', '瞬移僵尸：会闪现跳过防线还会换行！用寒冰射手冻住它'],
 ['🌙', '夜间关卡：天上不掉太阳，开局多给 100 阳光'],
 ['🌱', '点上方卡片选植物，再点草坪格子种下（再点一次卡片取消）'],
 ['🍄', '小喷菇免费但射程只有两格；阳光菇 25 阳光，产量减半'],
@@ -211,6 +212,8 @@ a.needsUpdate = true;
 a.setXYZ(i, tmp.x, tmp.y, tmp.z);
 acc = 0; n = 0;
 add: o.additive !== undefined ? o.additive : (kind === 'spark' || kind === 'ember' || kind === 'ice'),
+addBlinkPuff(world, fromX, LY + (fromRow + 1) * CH - 40);
+addBlinkPuff(world, z.x, LY + (z.row + 1) * CH - 40);
 addDirtPuff(world, p.cx, p.fy);
 addDirtPuff(world, z.x, LY+(z.row+1)*CH-6);
 addFlamePuff(world, p.cx, pea.y);
@@ -237,7 +240,7 @@ ans = a + b;
 ans = a - b;
 archer: '停在远处放箭，坚果墙挡箭',
 archer: '射手僵尸来了！它在远处放箭，快种坚果墙挡住！',
-archer: [0.5, +1],
+archer: [0.5, +2],
 archer: { coat: '#7d7a6a', pants: '#5a5850', tie: null, shirt: '#ded9c8', skin: '#e6e2d2', skull: true },
 archer:{ name:'射手僵尸', hp:200, acc:0, speed:16, ranged:true },
 arm: { build: rig => rig.box('root', 'm', [2.8, 6, 2.8], [0, -3, 0], { sides: SLEEVE_HAND('#6b4a2f', SKIN, 'debris'), top: '#6b4a2f', bottom: SKIN }) },
@@ -289,6 +292,14 @@ bin.get(key).push(g);
 bindCanvas(canvas, want);
 bindCanvas(cv);
 bindInput({
+blink(){ this.tone(880, 190, 0.18, 'sine', 0.06); this.tone(1760, 380, 0.14, 'triangle', 0.03); },
+blinkFxT:0,
+blinkT: def.blink ? rand(world.rng, 2, 4) : 0,
+blinker: '瞬移僵尸来了！它会闪现跳过防线，快用寒冰射手冻住它！',
+blinker: '闪现前进还会换行，寒冰拖住它',
+blinker: [0.55, +2],
+blinker: { coat: '#1c1428', pants: '#241a34', tie: null, shirt: '#2c2040', skin: '#241a30', skull: true },
+blinker:{ name:'瞬移僵尸', hp:500, acc:0, speed:13, blink:true },
 bloom.enabled = !low;
 blue: { top: '#9ad4ff', mid: '#3a8ad8', bot: '#1f5aa0', lip: '#0c2a58', ink: '#061838' },
 bomber: '炸弹僵尸来了！它靠近植物会自爆，快提前打爆它！',
@@ -443,6 +454,11 @@ const B = { top: { key: 'lawn:b', paint: GRASS_TOP_B }, sides: { key: 'lawn:side
 const BANK_Y = 8, BANK_H = 88;
 const BASS = ['A2','F3','C3','G3','A2','F3','D3','E3'];
 const BATTLE_STATES = new Set(['play', 'won', 'lost']);
+const BLINK_FLOOR = LX + 20;
+const BLINK_MAX = CW * 2.2;
+const BLINK_MIN = CW * 1.2;
+const BLINK_ROW_CHANCE = 0.3;
+const BLINK_TINT = new Color(0.85, 0.62, 1.35);
 const BLOCK = 0.5;
 const BOMBER_FUSE = 1.5;
 const BOMBER_TRIGGER = 70;
@@ -718,7 +734,6 @@ const col = k % 2, row = Math.floor(k / 2);
 const col = new Float32Array(n * 3);
 const col = y < h * 0.52 ? top : bot;
 const cols = type==='snow' ? ['#bfe9ff','#8fd0f2']
-const compact = types.length >= 9;
 const composer = new EffectComposer(renderer, rt);
 const cone = new Mesh(new CylinderGeometry(0.15, 1.1, 2.5, 4, 1, true), M.beam);
 const core = new Mesh(beamGeo, beamCore), glow = new Mesh(beamGeo, beamGlow);
@@ -825,6 +840,7 @@ const frac = s.cool / def.cool;
 const frame = tiledBox(0.16, 1.4, 1.4, null, '#f4efe4'); frame.position.set(-3.44, 1.9, wz); g.add(frame);
 const frameFlags = { shovel: null, coffee: null };
 const frameState = { t: 0, rng: drawRng, musicOn: SFX.musicOn, view3d, now: 0 };
+const fromX = z.x, fromRow = z.row;
 const front = p.cx + 26;
 const front = z.x - 24;
 const fx = createFx(scene);
@@ -1105,6 +1121,7 @@ const peaProtos = buildPeaProtos(makeStd);
 const peaViews = new Map();
 const ph = (z.animT || 0) * (z.angry ? 4.6 : 3.4);
 const ph = (z.animT || 0) * 3.2;
+const ph = Math.max(32, Math.min(54, Math.floor((248 - 10) / rows) - 2));
 const ph = p.phase || 0;
 const ph = p.phase || 0;
 const ph = p.phase || 0;
@@ -1114,7 +1131,7 @@ const ph = p.phase || 0;
 const ph = p.phase || 0;
 const picker = createPicker(view);
 const picker = view3d ? { cellAt: view3d.cellAt, sunAt: view3d.sunAt } : logicalPicker;
-const pitch = compact ? 46 : 58, pw2 = compact ? 40 : 46, ph2 = compact ? 42 : 54;
+const pitch = rows > 1 ? (238 - ph) / (rows - 1) : 0;
 const pivots = { root };
 const plant = view.raycastPlant(ray);
 const plantViews = new Map();
@@ -1150,6 +1167,7 @@ const pv = {};
 const pw = 580, ph = 300, px = W / 2 - pw / 2, py = H / 2 - ph / 2 + 10;
 const pw = 640, ph = 420, px = W / 2 - pw / 2, py = H / 2 - ph / 2 + 6;
 const pw = 700, ph = 540, px = W / 2 - pw / 2, py = H / 2 - ph / 2;
+const pw2 = Math.round(ph * 46 / 54);
 const px = (...v) => v.map(n => n * P);
 const px = o.px || 22;
 const py = p.fy - 28;
@@ -1201,6 +1219,7 @@ const row = Math.floor(y / 4);
 const row = Math.floor(y / 4);
 const row = rows[r];
 const rowW = inRow * cw + (inRow - 1) * GAP_X;
+const rows = Math.ceil(types.length / 2);
 const rows = o.eyes || EYES_2;
 const rt = new WebGLRenderTarget(W, H, { type: HalfFloatType, samples: low ? 0 : 4 });
 const run = m.state === 'run';
@@ -1302,6 +1321,7 @@ const top = ctx.createLinearGradient(0, 0, 0, 250);
 const top = hexRgb(colors[0]), bot = hexRgb(colors[1]);
 const top = hgt * 16;
 const trees = [[-0.5, -3.2, 4], [2.5, -4.4, 5], [5.5, -3.4, 4], [8.5, -4.2, 5], [11.5, -2.8, 4]];
+const tx = x + Math.round(pw2) + 6;
 const txt = go ? '开始！' : '准备……';
 const tyZ = (s.ty - 112) / 96 * ROW_D;
 const type = PLANT_ORDER[i];
@@ -1364,7 +1384,7 @@ const y = 12, h = 30;
 const y = BANK_Y + 2;
 const y = Math.max(0.03, heightIn(meta.row, p.y));
 const y = cy + Math.round(Math.sin(t * 2.4 + i * 0.7) * size * 0.05 / scale) * scale;
-const y = py + 60 + i * 24;
+const y = py + 60 + i * 23;
 const z = world.zombies[i];
 const z0 = -2.2, z1 = LAWN_D + 1.6, zl = z1 - z0, zc = (z0 + z1) / 2;
 const z0 = -6, z1 = LAWN_D + 4, zl = z1 - z0, zc = (z0 + z1) / 2;
@@ -1691,8 +1711,8 @@ drawText(String(i + 1), x + CARD_W - 7, y + CARD_H - 23.5, 9.5, '#ffe58a', null,
 drawText(String(i + 1), x + slotW / 2, y + slotH / 2, 24, 'rgba(255,240,200,0.22)', null, 0, 'center', '900');
 drawText(String(q.energy), px + 150, py + 99, 34, '#ffe58a', '#5a3a08', 6, 'left', '900');
 drawText(String(world.sun), SUN_BOX.x + 84, SUN_BOX.y + 36, world.sun >= 1000 ? 20 : 26, '#3a2004', '#fff8e0', 4, 'center', '900');
-drawText(TIPS[types[k]] || '', x + (compact ? 46 : 52), y + (compact ? 33 : 38), compact ? 9.5 : 10.5, '#c8dcc0', null, 0, 'left', '700');
-drawText(ZTYPES[types[k]].name, x + (compact ? 46 : 52), y + (compact ? 15 : 18), compact ? 12 : 13, '#fff8e0', null, 0, 'left', '900');
+drawText(TIPS[types[k]] || '', tx, y + ph * 0.7, ph < 50 ? 9.5 : 10.5, '#c8dcc0', null, 0, 'left', '700');
+drawText(ZTYPES[types[k]].name, tx, y + ph * 0.33, ph < 50 ? 12 : 13, '#fff8e0', null, 0, 'left', '900');
 drawText(cur.text, 0, 0, 54, '#ffffff', '#0f3a2a', 9, 'center', '900');
 drawText(d.name + '：' + d.desc + ' 冷却 ' + d.cool + ' 秒', 60 + gridW / 2, 525, 13.5, '#fff4d0', null, 0, 'center', '700');
 drawText(def.life + 's', x + cw - 19, y + ch - 12, 10.5, '#ffffff', null, 0, 'center', '900');
@@ -1717,6 +1737,7 @@ e.preventDefault();
 e.preventDefault();
 else ZOMBIE_MODELS[c.type].animate(c.inst, fakeZombie(c.type, t, c.ph, true), t, e);
 else d[i + 3] = 0;
+else if((z.blinkFxT || 0) > 0) env.tint = BLINK_TINT;
 else if((z.slowT || 0) > 0) env.tint = FROZEN;
 else if(hover && afford) ctx.translate(0, -2);
 else if(i === q.idx){ g.addColorStop(0, '#fff8d8'); g.addColorStop(1, '#ffb020'); }
@@ -1850,6 +1871,7 @@ for(const s of ['F', 'B']){
 for(const s of ['F', 'B']){
 for(const s of [-1, 1]){
 for(const s of [1, -1]) rig.box(pv, 'm', [0.6, 11, 8], [0, 0, s * 4], { front: PAPER_TEX, back: PAPER_TEX, sides: '#e0d8c4', top: '#e0d8c4', bottom: '#e0d8c4' }, { r: [0, s * 0.25, 0] });
+for(const s of [2.2, -2]) rig.box('gaze', 'e', [1.5, 1.1, 1.5], [4.2, 0, s], null, { tint: '#b478e8' });
 for(const s of world.slots) if(s.cool > 0) s.cool = Math.max(0, s.cool - dt);
 for(const type of Object.keys(LOOKS)) ZOMBIE_MODELS[type] = { build: zombieBuild(type), animate: zombieAnimate };
 for(const type of Object.keys(PLANTS)) icons.set('plant:' + type, renderIcon('plant', type));
@@ -1950,6 +1972,7 @@ for(let k = 0; k < n; k++){
 for(let k = 0; k < types.length; k++){
 for(let k = 0; k < types.length; k++){
 for(let k = 1; k <= depth; k++) ctx.drawImage(bmEdge, x, y + k * scale, w, h);
+for(let k=0;k<10;k++) world.visual.parts.push({ x:x+rand(world.fxRng,-14,14), y:y+rand(world.fxRng,-30,10), vx:rand(world.fxRng,-40,40), vy:rand(world.fxRng,-70,10), g:-40, life:rand(world.fxRng,0.25,0.55), max:0.55, size:rand(world.fxRng,2.5,5.5), color:['#b478e8','#8f5ad0','#dcc0f0'][k%3] });
 for(let k=0;k<12;k++) world.visual.parts.push({ x, y:y+rand(world.fxRng,-14,14), vx:rand(world.fxRng,-80,80), vy:rand(world.fxRng,-130,-20), g:270, life:rand(world.fxRng,0.35,0.75), max:0.75, size:rand(world.fxRng,3,6), color:['#63b23f','#8fd44a','#4a9330'][k%3] });
 for(let k=0;k<12;k++){
 for(let k=0;k<14;k++) world.visual.parts.push({ x:x+rand(world.fxRng,-10,10), y:y+rand(world.fxRng,-12,12), vx:rand(world.fxRng,-110,70), vy:rand(world.fxRng,-140,-30), g:260,
@@ -2019,6 +2042,7 @@ front: { key: 'bean:face', paint: layers(noise('#6e3d1a', 0.08), centered(['wk.k
 front: { key: 'hole:' + o.id, paint: layers(noise(o.head, 0.06), centered(['.kkk.', 'kkkkk', 'kkkkk', 'kkkkk', '.kkk.'], { k: o.inner })) },
 front: { key: 'spud:face', paint: layers(noise('#d2a463', 0.07), centered(['wk..kw', '......', '.mmmm.'], { w: '#ffffff', k: '#141414', m: '#5a3812' }, -1)) } });
 function O(fill, stroke, lw){
+function addBlinkPuff(world, x, y){
 function addDebris(inst, x, y, z, o = {}){
 function addDirtPuff(world,x,y){
 function addFlamePuff(world,x,y){
@@ -2811,6 +2835,7 @@ if(texture) texture.needsUpdate = true;
 if(this.ctx) return true;
 if(triedCanvas) return g;
 if(type === 'archer'){ rig.pivot('bow', 'foreF', [0.5, -6, 0], [0, 0, -1.5]); buildBow(rig, 'bow'); }
+if(type === 'blinker'){
 if(type === 'bomber'){ buildBomber(rig, L); return; }
 if(type === 'bucket'){ rig.pivot('acc', 'hat', [0, -1, 0]); buildBucket(rig, 'acc'); }
 if(type === 'cone'){ rig.pivot('acc', 'hat'); buildCone(rig, 'acc'); }
@@ -2871,6 +2896,7 @@ if(world.paused) return { ok:false, reason:'paused' };
 if(world.paused) return { ok:false, reason:'paused' };
 if(world.paused){
 if(world.quiz.feedback > 0) return { ok:false, reason:'busy' };
+if(world.rng() < BLINK_ROW_CHANCE){
 if(world.skyTimer <= 0){
 if(world.slots.length >= lv.slots){
 if(world.slots.length) startQuiz(world); else audio.error();
@@ -2906,6 +2932,8 @@ if(z.acc > 0){
 if(z.angry) env.tint = ANGRY;
 if(z.angry) fx.emit('smoke', X - 0.05, 1.3, Z, 1, { spMin: 0.2, spMax: 0.4, elMin: 1.2, elMax: 1.5, g: -1, lifeMin: 0.4, lifeMax: 0.6, sizeMin: 0.08, sizeMax: 0.12, grow: 0.3, colors: [[1, 0.95, 0.95]], additive: false });
 if(z.angry){
+if(z.blinkFxT > 0) z.blinkFxT = Math.max(0, z.blinkFxT - dt);
+if(z.blinkT <= 0){
 if(z.deathT > 0.95) world.zombies.splice(i,1);
 if(z.dustT > 0.5 && z.x > LX-30 && z.x < W){
 if(z.fuseT <= 0){
@@ -2928,6 +2956,7 @@ if(z.state==='dying') continue;
 if(z.state==='dying'){
 if(z.state==='walk'){
 if(z.type === 'archer' && st === 'shoot'){
+if(z.type === 'blinker') holder.scale.setScalar(1.12);
 if(z.type === 'bomber'){
 if(z.type === 'bomber'){ bomberPose(inst, z, t, env); return; }
 if(z.type === 'bucket'){ pv.acc.rotation.x = dmg * 0.12; pv.acc.scale.set(1 + dmg * 0.04, 1 - dmg * 0.1, 1); }
@@ -3267,7 +3296,7 @@ points: pts,
 poleLost:false, vt:0, fromX:0, toX:0, vy:0, deathT:0, eatPlant:null, dustT:0,
 portrait(getIcon('head', 'normal'), '僵', hx - 16, y - 14, 32, 40, { color: '#7f9a6c' });
 portrait(getIcon('head', types[k]), ZNAME[types[k]] || '僵', sx + k * step - iw / 2, y + 50 + bob, iw, 58, { color: '#7f9a6c', bottom: true });
-portrait(getIcon('head', types[k]), ZTYPES[types[k]].name, x, y, pw2, ph2, { color: '#7f9a6c' });
+portrait(getIcon('head', types[k]), ZTYPES[types[k]].name, x, y, pw2, ph, { color: '#7f9a6c' });
 portrait(getIcon('plant', s.type), PLANTS[s.type].name, x + 4, y + 16, slotW - 8, slotH - 34, { bottom: true });
 portrait(getIcon('plant', s.type), def.name, x + 4, y + 14, CARD_W - 8, CARD_H - 31, { bottom: true });
 portrait(getIcon('plant', type), def.name, x + cw / 2 - 26, y + 14, 52, 58, { bottom: true });
@@ -3668,6 +3697,7 @@ rig.pivot('foreB', 'armB', [0, -5, 0]);
 rig.pivot('foreB', 'armB', [0, -5.5, 0]);
 rig.pivot('foreF', 'armF', [0, -5, 0]);
 rig.pivot('foreF', 'armF', [0, -5.5, 0]);
+rig.pivot('gaze', 'head', [0, 5.2, 0]);
 rig.pivot('gun', 'body', [3, 3, 3.5]);
 rig.pivot('hat', 'head', [0, 9, 0]);
 rig.pivot('head', 'body', [0, 12, 0]);
@@ -3809,7 +3839,7 @@ scene.fog = new Fog('#cfe6f5', 34, 80);
 screen: !!def.screen, screenHitT: 0,
 screen: '弹道伤害只剩 1/4，炸弹破门',
 screen: '铁门僵尸来了！豌豆伤害只剩 1/4，快用炸弹！',
-screen: [0.55, +2],
+screen: [0.55, +3],
 screen: { build: rig => buildDoor(rig, 'root') },
 screen: { coat: '#55606e', pants: '#2f3540', tie: '#d8a020', shirt: '#e9e3d0' },
 screen:{ name:'铁门僵尸', hp:200, acc:600, speed:16, screen:true },
@@ -4141,6 +4171,7 @@ world.plants=[]; world.zombies=[]; world.peas=[]; world.suns=[];
 world.ports.saveUnlockAll(world.unlockAll);
 world.ports.sound('angry');
 world.ports.sound('arrow');
+world.ports.sound('blink');
 world.ports.sound('boom');
 world.ports.sound('boom');
 world.ports.sound('boom');
@@ -4241,6 +4272,9 @@ z.angry = true;
 z.animT += dt * slowMul * 2;
 z.animT += dt * slowMul * animMul;
 z.animT += dt * slowMul;
+z.blinkFxT = 0.25;
+z.blinkT -= dt * slowMul;
+z.blinkT = rand(world.rng, 4, 6);
 z.deathT += dt;
 z.dustT = (z.dustT||0) + dt;
 z.dustT = 0;
@@ -4251,6 +4285,7 @@ z.fireT = ARCHER_WINDUP;
 z.fuseT -= dt * slowMul;
 z.fuseT = BOMBER_FUSE;
 z.hp -= d;
+z.row = (z.row + randi(world.rng, 1, ROWS - 1)) % ROWS;
 z.screenHitT = 0.12;
 z.slowT = 0;
 z.speed = 34 * rand(world.rng,0.94,1.08);
@@ -4271,6 +4306,7 @@ z.vt += dt / 0.55;
 z.vy = -Math.sin(Math.PI * z.vt) * 72;
 z.vy = 0;
 z.x -= z.speed * slowMul * dt;
+z.x = Math.max(z.x - rand(world.rng, BLINK_MIN, BLINK_MAX), BLINK_FLOOR);
 z.x = Math.max(z.x, food.cx + 40);
 z.x = lerp(z.fromX, z.toX, easeOut(z.vt));
 z.x = z.toX; z.state = 'walk'; z.poleLost = true;
@@ -4281,13 +4317,17 @@ z.x = z.toX; z.state = 'walk'; z.poleLost = true;
 { id: 'pause', label: world.paused ? '继续' : '暂停', action: { type: 'pause' }, color: world.paused ? 'green' : 'orange' },
 { name:'第 1 关 · 前院草坪', count:20, slots:6, types:[['normal',8],['cone',2]] },
 { name:'第 2 关 · 来者不善', count:27, slots:7, types:[['normal',5],['cone',3],['bucket',1],['vault',1],['newspaper',1]] },
-{ name:'第 3 关 · 最终决战', count:44, slots:8, types:[['normal',4],['cone',3],['bucket',2],['vault',2],['newspaper',2],['screen',2],['archer',2],['bomber',2]] },
-{ name:'第 4 关 · 月夜突袭', count:46, slots:8, night:true, types:[['normal',3],['cone',3],['bucket',2],['vault',2],['newspaper',3],['screen',2],['archer',2],['bomber',2]] },
+{ name:'第 3 关 · 最终决战', count:44, slots:8, types:[['normal',4],['cone',3],['bucket',2],['vault',2],['newspaper',2],['screen',2],['archer',2],['bomber',2],['blinker',2]] },
+{ name:'第 4 关 · 月夜突袭', count:46, slots:8, night:true, types:[['normal',3],['cone',3],['bucket',2],['vault',2],['newspaper',3],['screen',3],['archer',2],['bomber',2],['blinker',3]] },
 { spec: TALL, n: 300, w: 16, h: 16, s: [0.5, 0.75] },
 { spec: flower('corn', '#4a7aff', '#ffffff'), n: 14, w: 16, h: 16, s: [0.7, 0.85] },
 { spec: flower('dandelion', '#ffd23a', '#ffb020'), n: 26, w: 16, h: 16, s: [0.7, 0.85] },
 { spec: flower('poppy', '#e03030', '#2a2a2a'), n: 26, w: 16, h: 16, s: [0.7, 0.85] },
 { type: 'startQuiz' }, { disabled: !world.slots.length, size: 20, color: 'orange' });
+}
+}
+}
+}
 }
 }
 }
@@ -4889,6 +4929,7 @@ z.x = z.toX; z.state = 'walk'; z.poleLost = true;
 } else if(z.state==='shoot'){
 } else if(z.state==='vault'){
 } else if(z.type === 'archer'){
+} else if(z.type === 'blinker'){
 } else {
 } else {
 } else {

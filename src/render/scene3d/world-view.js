@@ -143,6 +143,7 @@ export function createWorldView(opts = {}){
     const inst = instantiate(template('zombie', ZOMBIE_MODELS[z.type] ? z.type : 'normal'));
     const holder = new Group(); holder.add(inst.root);
     holder.rotation.y = ZOMBIE_YAW;
+    if(z.type === 'blinker') holder.scale.setScalar(1.12);   // E32：细长高个子，比别的僵尸高出一头
     const b = blob(0.7);
     const g = new Group(); g.add(holder, b);
     battle.add(g);
@@ -379,7 +380,8 @@ export function createWorldView(opts = {}){
       ['plant', 'qiuqiu', 3.6, 6.5, 1.35], ['plant', 'tiga', 0.4, 4.9, 1.1], ['plant', 'cherry', 2.25, 7.1, 1.0],
       // E30：射手站草坪中段（qiuqiu 与铁门之间的空地），E22 的教训：菜单阵容是写死的，新角色要记得登记
       // E31：炸弹怪站前排草脚（cherry 与铁门之间的空地）
-      ['zombie', 'archer', 4.7, 5.3, 1.05], ['zombie', 'bomber', 4.4, 7.3, 0.9], ['zombie', 'screen', 5.6, 6.4, 1.05], ['zombie', 'newspaper', 6.6, 6.0, 1.05], ['zombie', 'bucket', 7.4, 6.6, 1.1],
+      // E32：瞬移的高个子站在射手身后半步的阴影里
+      ['zombie', 'archer', 4.7, 5.3, 1.05], ['zombie', 'blinker', 5.35, 4.55, 1.15], ['zombie', 'bomber', 4.4, 7.3, 0.9], ['zombie', 'screen', 5.6, 6.4, 1.05], ['zombie', 'newspaper', 6.6, 6.0, 1.05], ['zombie', 'bucket', 7.4, 6.6, 1.1],
       ['zombie', 'cone', 8.3, 6.1, 1.1], ['zombie', 'normal', 9.1, 6.7, 1.15], ['zombie', 'flag', 8.9, 5.0, 1.0],
     ];
     for(const [kind, type, x, z, s] of cast){

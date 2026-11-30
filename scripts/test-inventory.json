@@ -145,6 +145,10 @@
       "count": 10
     },
     {
+      "path": "tests/zombie-blinker.test.mjs",
+      "count": 8
+    },
+    {
       "path": "tests/zombie-bomber.test.mjs",
       "count": 8
     },
@@ -153,7 +157,7 @@
       "count": 6
     }
   ],
-  "total": 240,
+  "total": 248,
   "covered": [
     "tests/actions.test.mjs",
     "tests/fingerprint.test.mjs",
@@ -189,6 +193,7 @@
     "tests/waves.test.mjs",
     "tests/world-isolation.test.mjs",
     "tests/zombie-archer.test.mjs",
+    "tests/zombie-blinker.test.mjs",
     "tests/zombie-bomber.test.mjs",
     "tests/zombie-screen.test.mjs"
   ],

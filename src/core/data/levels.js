@@ -12,10 +12,13 @@ export const LEVELS = [
   // E30：加入射手僵尸。权重 1 → 2 与 E24 铁门同一次修正：实测权重 1 时 40 局有 8 局一只不来，
   // "偶尔来个怪东西"玩家学不会。权重 2 + 进度门槛后是"后半场常见"。
   // E31：加入炸弹僵尸（权重 2 直接起步，E30 的实测经验不再重蹈权重 1 的覆辙）。
-  { name:'第 3 关 · 最终决战', count:44, slots:8, types:[['normal',4],['cone',3],['bucket',2],['vault',2],['newspaper',2],['screen',2],['archer',2],['bomber',2]] },
+  // E32：加入瞬移僵尸。权重 1 → 2 又是同一次修正（+1 实测每局平均 1.7 只、7/40 局空手）。
+  { name:'第 3 关 · 最终决战', count:44, slots:8, types:[['normal',4],['cone',3],['bucket',2],['vault',2],['newspaper',2],['screen',2],['archer',2],['bomber',2],['blinker',2]] },
   // E20：52 → 46。原曲线是 1.0 → 3.0 → 4.6 → 5.6，L3→L4 的台阶最陡且时长 385s（6.4 分钟）偏长。
   // 削到 46 后约 5.0×，时长降到约 340s。
   // E30：射手权重 2。夜战里它和铁门一起构成"换打法"的双重压力。
   // E31：炸弹权重 2。至此 L4 预告 9 种（+旗帜 10），选关面板与菜单卡片都做了自适应排版。
-  { name:'第 4 关 · 月夜突袭', count:46, slots:8, night:true, types:[['normal',3],['cone',3],['bucket',2],['vault',2],['newspaper',3],['screen',2],['archer',2],['bomber',2]] },
+  // E32：瞬移权重 3。L4 预告 10 种（+旗帜 11），E31 的紧凑排版升级为按行数计算。
+  // 铁门 L4 权重 2→3：池子 9 种后加成稀释，E24 的"后半场常见"在 L4 掉到 2.27。
+  { name:'第 4 关 · 月夜突袭', count:46, slots:8, night:true, types:[['normal',3],['cone',3],['bucket',2],['vault',2],['newspaper',3],['screen',3],['archer',2],['bomber',2],['blinker',3]] },
 ];

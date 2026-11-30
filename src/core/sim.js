@@ -3,11 +3,11 @@
 // 步骤顺序即规则顺序：调换任意两步都会改变随机数消耗次序，进而改变整局结果——不要重排。
 
 import { CH, COLS, CW, LX, LY, ROWS, W } from './constants.js';
-import { clamp, easeOut, lerp, rand } from './util.js';
+import { clamp, easeOut, lerp, rand, randi } from './util.js';
 import { ZTYPES } from './data/zombies.js';
 import { LEVELS } from './data/levels.js';
 import { damageZombie, explode, explodeBomber, explodeMissile, findEatTarget, removePlant, spawnSun, spawnZombie, triggerMower, cellFY } from './entities.js';
-import { addDirtPuff, addFlamePuff, addLeafBurst, addPeaSplat } from './particles.js';
+import { addBlinkPuff, addDirtPuff, addFlamePuff, addLeafBurst, addPeaSplat } from './particles.js';
 
 // 出怪 → 植物 → 弹丸 → 僵尸（可能判负并中断本帧）→ 小推车 → 阳光 → 表现 → 结算。
 // E24：首次登场的提示语。只对"玩家需要改变打法"的僵尸有意义——
@@ -22,6 +22,9 @@ const FIRST_SPAWN_HINT = {
   // E31：炸弹僵尸。自爆的"交换"不解释的话只是"莫名其妙炸了"——
   // 首见把"提前打爆"说出来，拆引信是留给玩家自己发现的进阶技巧。
   bomber: '炸弹僵尸来了！它靠近植物会自爆，快提前打爆它！',
+  // E32：瞬移僵尸。不解释的话它是"莫名其妙就到家门口了"——
+  // 首见把"寒冰冻住"说出来，中段布防是留给玩家自己悟的进阶技巧。
+  blinker: '瞬移僵尸来了！它会闪现跳过防线，快用寒冰射手冻住它！',
 };
 
 // E30：射手的规则数值。平衡旋钮都在这里。
@@ -34,6 +37,12 @@ const ARROW_VX = -300;           // 箭速：比豌豆慢一点，看得清轨�
 // E31：炸弹僵尸的规则数值。平衡旋钮都在这里。
 const BOMBER_TRIGGER = 70;       // 贴到植物脸上才起爆——"提前打爆"的窗口就是这段路
 const BOMBER_FUSE = 1.5;         // 引信：闪烁报警的可读窗口；寒冰可拖长它
+
+// E32：瞬移僵尸的规则数值。平衡旋钮都在这里。
+const BLINK_MIN = CW * 1.2;      // 闪现最短一跳：跳得过一株坚果
+const BLINK_MAX = CW * 2.2;     // 最长一跳：跳不过整片草坪
+const BLINK_ROW_CHANCE = 0.3;   // 换行概率：威胁不是常态，三回合一回
+const BLINK_FLOOR = LX + 20;    // 落点下限：不允许闪过小推车线直接判负，最后一段必须用脚走
 
 export function updatePlay(world, dt){
   world.t += dt;
@@ -335,6 +344,7 @@ function stepZombies(world, dt){
     }
     if(z.slowT > 0) z.slowT -= dt;
     if(z.screenHitT > 0) z.screenHitT = Math.max(0, z.screenHitT - dt);
+    if(z.blinkFxT > 0) z.blinkFxT = Math.max(0, z.blinkFxT - dt);   // E32：闪现残影
     const slowMul = z.slowT > 0 ? 0.45 : 1;
     if(t <= 0) continue;
 
@@ -381,6 +391,22 @@ function stepZombies(world, dt){
             z.state = 'shoot';
             z.fireT = ARCHER_WINDUP;
             world.ports.sound('groan');
+          }
+        } else if(z.type === 'blinker'){
+          // E32：充能与闪现只发生在走路态——正在啃食的瞬移僵尸不跳，
+          // "用坚果抓住它再集火"这条反制靠的就是这个顺序。
+          z.blinkT -= dt * slowMul;               // 寒冰不只拖脚步，也拖充能
+          if(z.blinkT <= 0){
+            const fromX = z.x, fromRow = z.row;
+            z.x = Math.max(z.x - rand(world.rng, BLINK_MIN, BLINK_MAX), BLINK_FLOOR);
+            if(world.rng() < BLINK_ROW_CHANCE){
+              z.row = (z.row + randi(world.rng, 1, ROWS - 1)) % ROWS;
+            }
+            z.blinkT = rand(world.rng, 4, 6);
+            z.blinkFxT = 0.25;
+            addBlinkPuff(world, fromX, LY + (fromRow + 1) * CH - 40);
+            addBlinkPuff(world, z.x, LY + (z.row + 1) * CH - 40);
+            world.ports.sound('blink');
           }
         }
       }

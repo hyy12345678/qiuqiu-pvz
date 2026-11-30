@@ -181,6 +181,8 @@ export function spawnZombie(world, type){
     poleLost:false, vt:0, fromX:0, toX:0, vy:0, deathT:0, eatPlant:null, dustT:0,
     fireT:0,            // E30：射手的放箭冷却（别的僵尸恒为 0，不参与任何分支）
     fuseT:0,            // E31：炸弹的引信倒计时（同上，只有 bomber 分支读它）
+    blinkT: def.blink ? rand(world.rng, 2, 4) : 0,   // E32：瞬移的充能。首跳短一点，别让它白走太久
+    blinkFxT:0,         // E32：闪现残影计时（模拟层写、渲染层读，同 screenHitT 模式）
     paper: type==='newspaper' ? ZTYPES.newspaper.acc : 0, angry:false,
     screen: !!def.screen, screenHitT: 0,
   });

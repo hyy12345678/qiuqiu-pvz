@@ -19,6 +19,10 @@ export function addPaperShreds(world, x, y){
   for(let k=0;k<4;k++) world.visual.parts.push({ x:x+rand(world.fxRng,-8,8), y:y+rand(world.fxRng,-6,6), vx:rand(world.fxRng,-40,40), vy:rand(world.fxRng,-60,-20), g:200,
     life:rand(world.fxRng,0.3,0.6), max:0.6, size:rand(world.fxRng,2,3.5), color:'#5a5a52' });
 }
+// E32：瞬移残影——闪现前后的新旧两处各一蓬紫粒子
+export function addBlinkPuff(world, x, y){
+  for(let k=0;k<10;k++) world.visual.parts.push({ x:x+rand(world.fxRng,-14,14), y:y+rand(world.fxRng,-30,10), vx:rand(world.fxRng,-40,40), vy:rand(world.fxRng,-70,10), g:-40, life:rand(world.fxRng,0.25,0.55), max:0.55, size:rand(world.fxRng,2.5,5.5), color:['#b478e8','#8f5ad0','#dcc0f0'][k%3] });
+}
 export function addPeaSplat(world,x,y,type){
   const cols = type==='snow' ? ['#bfe9ff','#8fd0f2']
     : type==='fire' ? ['#ff9a2e','#ffd23e']

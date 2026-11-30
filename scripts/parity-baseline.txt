@@ -176,6 +176,7 @@ RIM.color.value.set(theme === 'nether' ? '#ffb090' : night ? '#9fb4ff' : '#fff1d
 RIM.strength.value = theme === 'nether' ? 0.55 : night ? 0.5 : 0.42;
 Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, HemisphereLight, DirectionalLight, PMREMGenerator,
 Scene, Vector3, BoxGeometry, AdditiveBlending,
+W / 2, py + 50, 14, c.solved ? '#d0ffc0' : '#ffe8c8', null, 0, 'center', '800');
 ZOMBIE_MODELS[p.type].animate(p.inst, fakeZombie(p.type, t, p.ph, false), t, { dt });
 ZOMBIE_MODELS[type].animate(inst, { type, row: 0, x: 0, state: 'walk', animT: 0.3, acc: undefined, hp: undefined }, 0.4, e);
 ZOMBIE_MODELS[z.type] ? ZOMBIE_MODELS[z.type].animate(v.inst, z, t, e) : ZOMBIE_MODELS.normal.animate(v.inst, z, t, e);
@@ -193,6 +194,7 @@ ZOMBIE_MODELS[z.type] ? ZOMBIE_MODELS[z.type].animate(v.inst, z, t, e) : ZOMBIE_
 ['🌙', '夜间关卡：天上不掉太阳，开局多给 100 阳光'],
 ['🌱', '点上方卡片选植物，再点草坪格子种下（再点一次卡片取消）'],
 ['🍄', '小喷菇免费但射程只有两格；阳光菇 25 阳光，产量减半'],
+['🎁', '选卡界面有合成台：把数字方块凑成目标数，本局开局 +50 阳光'],
 ['🏁', '小推车是最后防线，消灭全部僵尸即可过关'],
 ['🏹', '射手僵尸：停在远处朝植物放箭，用坚果墙挡箭'],
 ['👦', '球球是核心输出：加特林扫射，还有概率发射范围导弹'],
@@ -274,6 +276,7 @@ armed:false, armT:0, fuse: type==='cherry' ? 1.05 : 0,
 arrow(){ this.noise(0.05, 0.06, 3200); this.tone(1200, 480, 0.07, 'sawtooth', 0.035); },
 asleep: !!def.mushroom && !isNight(world),
 attribute float size; attribute float alpha; attribute vec3 color;
+audio.click();
 audio.click();
 audio.ensure(); audio.resume();
 audio.musicOn = !audio.musicOn;
@@ -368,8 +371,13 @@ bump++;
 c += sunColor * pow(s, 24.0) * 0.3;
 c = document.createElement('canvas');
 c.inst.mats.set(e.glow || 0, e.tint || null, 1);
+c.picked.push(index);
+c.picked.splice(at, 1);
 c.set(s);
 c.setRGB(p[0] / 255, p[1] / 255, p[2] / 255, SRGBColorSpace);
+c.solved = true;
+c.solved ? '#b8ff7a' : (sum === c.target ? '#ffd060' : '#fff0d0'), 'rgba(0,0,0,0.6)', 4, 'center', '900');
+c.solved ? null : { type: 'craftBlock', index: i },
 c.width = ATLAS_SIZE; c.height = ATLAS_SIZE;
 c.width = size; c.height = size;
 c.width = w; c.height = h;
@@ -410,6 +418,8 @@ cap.rotation.z = -0.12 + b * 0.03;
 cap.rotation.z = Math.sin(t * 2 + ph) * 0.05 + k * 0.15;
 case 'answer': answerQuiz(world, action.value); return;
 case 'cherry':
+case 'craftBlock': toggleCraftBlock(world, ui, action.index); return;
+case 'craftToggle':
 case 'e': return new MeshBasicMaterial({ map, vertexColors: true, color: new Color(1.7, 1.7, 1.7) });
 case 'enchantAnswer': answerEnchant(world, action.value); return;
 case 'g': return withRim(new MeshStandardMaterial({ map, vertexColors: true, roughness: 0.5, metalness: 0 }));
@@ -684,6 +694,7 @@ const armed = !!p.armed;
 const arr = new Float32Array(g.attributes.position.count * 2);
 const asleep = !!env.asleep;
 const aspect = IW / IH;
+const at = c.picked.indexOf(index);
 const b = Math.sin(t * 1.2 + ph);
 const b = bar*3;
 const b = blob(0.7);
@@ -714,6 +725,7 @@ const bite = Math.abs(Math.sin(e / 0.62 * PI));
 const blink = Math.floor(t * 3) % 2;
 const blobGeo = new PlaneGeometry(1, 1);
 const blobMat = new MeshBasicMaterial({ map: shadowTex, color: '#000000', transparent: true, depthWrite: false, opacity: 0.75 });
+const blocks = Array.from({ length: 6 }, () => 2 + Math.floor(world.fxRng() * 8));
 const bloom = new UnrealBloomPass(new Vector2(W, H), 0.5, 0.42, 1.0);
 const bmFace = pixelBitmap(text, px, face), bmEdge = pixelBitmap(text, px, [edge, edge]);
 const bob = hover ? Math.sin(t * 6 + k) * 2 : 0;
@@ -732,6 +744,7 @@ const bw = 3 + Math.floor(R() * 4);
 const bw = 540, bh = 46, bx = W / 2 - bw / 2, by = 150;
 const bx = (i % 2 === 0) ? bx0 : bx1, by = (i < 2) ? by0 : by1;
 const bx = (i % 2 === 0) ? bx0 : bx1;
+const bx = px + 170 + (i % 3) * 118, by = py + 82 + Math.floor(i / 3) * 78;
 const by = (i < 2) ? by0 : by1;
 const c = (col !== undefined) ? col : Math.floor((x - LX)/CW);
 const c = 1 + pulse * (0.5 + k * 1.5);
@@ -765,6 +778,9 @@ const c = o.colors ? o.colors[i % o.colors.length] : [1, 0.8, 0.4];
 const c = o.tint instanceof Color ? o.tint : new Color(o.tint || '#ffffff');
 const c = parseCss(p.color);
 const c = typeof color === 'string' ? hex(color) : color;
+const c = world.craft;
+const c = world.craft;
+const c = world.craft;
 const c1 = hex('#7b4a1e'), c2 = hex('#5d3514');
 const cam = new PerspectiveCamera(c.fov, W / H, 0.3, 400);
 const camState = { pos: new Vector3(...CAMERA.menu.pos), target: new Vector3(...CAMERA.menu.target), fov: CAMERA.menu.fov, init: false };
@@ -782,6 +798,7 @@ const cg = ensureCanvas();
 const ch = r[x];
 const ch = row[q];
 const check = inspectUseCard(world, slotIndex, row, col);
+const chosen = new Set();
 const clouds = buildClouds(); group.add(clouds);
 const coat = hex(L.coat), shirt = hex(L.shirt);
 const col = Math.floor((z.x - LX)/CW);
@@ -1154,6 +1171,7 @@ const name = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDE
 const nether = isNether(world);
 const night = inBattle && isNight(world);
 const normal = createCloud(1500, false), add = createCloud(1500, true);
+const now = c.picked.map(i => c.blocks[i]).join(' + ') || '…';
 const now = pv.acc.visible;
 const now = this.ctx.currentTime;
 const nx = s < 0 ? ex : ex + h * 0.8 - h * 0.3;
@@ -1204,6 +1222,8 @@ const ph = p.phase || 0;
 const ph = p.phase || 0;
 const ph = p.phase || 0;
 const ph = p.phase || 0;
+const pickCount = world.fxRng() < 0.5 ? 2 : 3;
+const picked = c.picked.includes(i);
 const picker = createPicker(view);
 const picker = view3d ? { cellAt: view3d.cellAt, sunAt: view3d.sunAt, blockAt: view3d.blockAt } : logicalPicker;
 const pitch = rows > 1 ? (238 - ph) / (rows - 1) : 0;
@@ -1240,6 +1260,7 @@ const pv = inst.pv;
 const pv = inst.pv;
 const pv = v.inst.pv;
 const pv = {};
+const pw = 520, ph = 330, px = W / 2 - pw / 2, py = H / 2 - ph / 2;
 const pw = 560, ph = 350, px = W / 2 - pw / 2, py = H / 2 - ph / 2 + 6;
 const pw = 580, ph = 300, px = W / 2 - pw / 2, py = H / 2 - ph / 2 + 10;
 const pw = 640, ph = 420, px = W / 2 - pw / 2, py = H / 2 - ph / 2 + 6;
@@ -1363,6 +1384,8 @@ const st = z.state;
 const stars = buildStars(); group.add(stars);
 const step = Math.min(38, (cardW - 40) / Math.max(1, types.length - 1));
 const step = tiledBox(0.5, 0.12, zl, T.planks); step.position.set(-1.0, -0.06, zc); g.add(step);
+const sum = c.picked.reduce((a, i) => a + c.blocks[i], 0);
+const sum = c.picked.reduce((a, i) => a + c.blocks[i], 0);
 const sun = mk(sunTex, new Color(3.2, 3.0, 2.2)), moon = mk(moonTex, new Color(1.6, 1.6, 1.8));
 const sun = new DirectionalLight('#fff0d4', 2.5);
 const sunTarget = new Object3D(); sunTarget.position.set(COLS / 2, 0, LAWN_D / 2);
@@ -1469,7 +1492,7 @@ const y = 12, h = 30;
 const y = BANK_Y + 2;
 const y = Math.max(0.03, heightIn(meta.row, p.y));
 const y = cy + Math.round(Math.sin(t * 2.4 + i * 0.7) * size * 0.05 / scale) * scale;
-const y = py + 60 + i * 20;
+const y = py + 60 + i * 19;
 const z = world.zombies[i];
 const z0 = -2.2, z1 = LAWN_D + 1.6, zl = z1 - z0, zc = (z0 + z1) / 2;
 const z0 = -6, z1 = LAWN_D + 4, zl = z1 - z0, zc = (z0 + z1) / 2;
@@ -1486,6 +1509,7 @@ continue;
 continue;
 coreNormal.begin(); coreAdd.begin();
 coreNormal.end(pointScale); coreAdd.end(pointScale);
+craft:null, craftBonus:0,
 cream: { fill: ['rgba(198,198,198,0.98)', 'rgba(178,178,178,0.98)'], light: '#ffffff', dark: '#555555', edge: '#000000' },
 cross(pv, key, w, h, at, spec, o = {}){
 ctx = canvas.getContext('2d');
@@ -1759,6 +1783,7 @@ default: throw new Error('未知材质类 ' + key);
 depthWrite: false, fog: false,
 dig(){ this.noise(0.12, 0.13, 1600); this.tone(320, 150, 0.09, 'triangle', 0.07); },
 dimmer(W, H, 0.5);
+dimmer(W, H, 0.55);
 dimmer(W, H, 0.6);
 dimmer(W, H, 0.6);
 dimmer(W, H, won ? 0.42 : 0.5);
@@ -1768,6 +1793,7 @@ disc.scale.setScalar(size);
 dispose(){ for(const k of MATERIAL_KEYS) mats[k].dispose(); },
 document.addEventListener('gesturestart', e=> e.preventDefault());
 door.position.set(-3.42, 1.25, 2.3); door.castShadow = true; g.add(door);
+drawButton(ui, 196, 20, 150, 40, c && c.solved ? '合成台 ✓' : '合成台', 'craft',
 drawButton(ui, 56, 20, 128, 40, '返回', 'back', { type: 'nav', state: 'menu' }, { size: 17, color: 'blue' });
 drawButton(ui, W - 286, H - 88, 198, 52, world.slots.length ? '开 始 战 斗' : '请先选择植物', 'go',
 drawButton(ui, W / 2 + 110, 450, 180, 52, world.unlockAll ? '全部关卡：开' : '全部关卡：关', 'unlockall', { type: 'unlockAll' }, { size: 18, color: world.unlockAll ? 'green' : 'purple' });
@@ -1778,6 +1804,8 @@ drawButton(ui, W / 2 - 215, py + ph - 84, 200, 54, lastLv ? '再玩一次' : '�
 drawButton(ui, W / 2 - 290, 450, 180, 52, '操作说明', 'help', { type: 'nav', state: 'help' }, { color: 'blue' });
 drawButton(ui, W / 2 - 90, 450, 180, 52, musicOn ? '音乐：开' : '音乐：关', 'music', { type: 'music', ensure: true }, { color: 'orange' });
 drawButton(ui, W / 2 - 90, py + ph - 66, 180, 48, '知道啦', 'back', { type: 'nav', state: 'menu' }, { color: 'orange' });
+drawButton(ui, bx, by, 96, 62, String(c.blocks[i]), 'craftB' + i,
+drawButton(ui, px + pw - 130, py + ph - 56, 110, 42, '关闭', 'craftClose', { type: 'craftToggle' }, { size: 16, color: 'blue' });
 drawIntro(t, world);
 drawNoWebGL();
 drawProgressBar(world);
@@ -1788,6 +1816,7 @@ drawText('僵尸 × ' + lv.count + (lv.night ? ' · 夜战' : ' · 白天'), x +
 drawText('关卡进度', x0 - 48, y + h / 2 + 1, 13, '#fff8e0', 'rgba(0,0,0,0.75)', 4, 'center', '900');
 drawText('初始阳光', px + 152, py + 128, 12, '#d8f0c8', null, 0, 'left', '700');
 drawText('剩余阳光 ' + world.sun, W / 2 + 40, py + 92, 20, '#ffe58a', null, 0, 'left', '800');
+drawText('合成格（最多 4 个，再点取回）', px + pw / 2 + 60, py + 252, 12.5, '#c8dcc0', null, 0, 'center', '700');
 drawText('同人复刻 · 3D 模型、贴图与音乐均为程序生成 · 仅供个人学习娱乐', W / 2, H - 16, 12.5,
 drawText('夜战 · 天上不会掉太阳，快种向日葵！', bx + bw / 2 + 14, by + bh / 2 + 1, 18, '#f0f4ff', '#141a40', 4, 'center', '900');
 drawText('当前浏览器不支持 WebGL2，无法显示 3D 画面', W / 2, H - 40, 15, '#ffd8a0', 'rgba(0,0,0,0.6)', 3, 'center', '800');
@@ -1797,6 +1826,7 @@ drawText('植物图鉴 · 点击加入队伍', 60, 242, 14, '#ffe58a', 'rgba(0,0
 drawText('消灭僵尸 ' + world.killed + ' / ' + world.total, W / 2, py + 96, 21, '#ffd8d0', null, 0, 'center', '800');
 drawText('消灭僵尸 ' + world.killed + ' 只', W / 2 - 120, py + 92, 20, '#fff8e0', null, 0, 'left', '800');
 drawText('点击「继续」或按 P 键继续游戏', W / 2, H / 2 + 38, 18, '#e0f0e4', 'rgba(0,0,0,0.6)', 4, 'center', '800');
+drawText('目标', px + 92, py + 108, 15, '#fff0c0', null, 0, 'center', '900');
 drawText('答对一题，初始阳光 ×2', W / 2, py + 50, 15, '#d8f0c8', null, 0, 'center', '800');
 drawText('答对了！阳光 ×2', 0, 0, 46, '#c8ff6a', '#0f3a06', 9, 'center', '900');
 drawText('答对这题，立刻 +100 阳光！（答错机会就没了）', W / 2, py + 52, 15, '#ffe8c8', null, 0, 'center', '800');
@@ -1808,6 +1838,7 @@ drawText(LEVELS[world.level].name, W - 16, 60, 14, '#fff8e0', 'rgba(0,0,0,0.75)'
 drawText(PLANTS[e.plant.type].name + '：答对这题，火力翻倍 30 秒！', W / 2, py + 52, 15, '#e8d8f8', null, 0, 'center', '800');
 drawText(PLANTS[s.type].name, x + slotW / 2, y + 11, 11, '#fff8e0', 'rgba(0,0,0,0.6)', 3, 'center', '800');
 drawText(String(PLANTS[s.type].cost), x + slotW / 2 + 8, y + slotH - 10, 12, '#ffe58a', 'rgba(0,0,0,0.6)', 3, 'center', '900');
+drawText(String(c.target), px + 92, py + 152, 44, '#ffffff', '#5a3a08', 6, 'center', '900');
 drawText(String(def.cost), x + 34, y + ch - 12, 11.5, '#ffe58a', null, 0, 'center', '900');
 drawText(String(def.cost), x + 38, y + CARD_H - 9, 13, world.sun >= def.cost ? '#3a2004' : '#c01808', null, 0, 'center', '900');
 drawText(String(i + 1), cx, cy + 1, 13, '#ffffff', 'rgba(0,0,0,0.5)', 3, 'center', '900');
@@ -1818,6 +1849,7 @@ drawText(String(world.sun), SUN_BOX.x + 84, SUN_BOX.y + 36, world.sun >= 1000 ? 
 drawText(TIER[world.level] || TIER[0], W / 2, py + 72, 13, '#ffd9a0', null, 0, 'center', '700');
 drawText(TIPS[types[k]] || '', tx, y + ph * 0.7, ph < 50 ? 9.5 : 10.5, '#c8dcc0', null, 0, 'left', '700');
 drawText(ZTYPES[types[k]].name, tx, y + ph * 0.33, ph < 50 ? 12 : 13, '#fff8e0', null, 0, 'left', '900');
+drawText(c.solved ? '已合成！本局开局 +50 阳光' : '把数字方块凑成目标数，本局开局 +50 阳光（每关一次）',
 drawText(cur.text, 0, 0, 54, '#ffffff', '#0f3a2a', 9, 'center', '900');
 drawText(d.name + '：' + d.desc + ' 冷却 ' + d.cool + ' 秒', 60 + gridW / 2, 525, 13.5, '#fff4d0', null, 0, 'center', '700');
 drawText(def.life + 's', x + cw - 19, y + ch - 12, 10.5, '#ffffff', null, 0, 'center', '900');
@@ -1830,6 +1862,7 @@ drawText(lines[i][1], px + 74, y + 1, 15.5, '#eaf6e4', 'rgba(0,0,0,0.35)', 2, 'l
 drawText(lv.name + ' · 可携带 ' + lv.slots + ' 种植物' + (lv.nether ? ' · 下界：开局 +100 阳光，蘑菇不眠' : lv.night ? ' · 夜战：开局 +100 阳光' : ''), W / 2, 100, 15, '#f4ecd0', 'rgba(0,0,0,0.5)', 3, 'center', '800');
 drawText(lv.name, x + cardW / 2, y + 22, 17, '#fff8e0', 'rgba(0,0,0,0.55)', 4, 'center', '900');
 drawText(name.slice(0, 1), x + w / 2, y + h / 2 + 1, r * 1.1, '#ffffff', 'rgba(0,0,0,0.5)', 3, 'center', '900');
+drawText(now + ' = ' + sum, px + pw / 2 + 60, py + 282, 20,
 drawText(q.text, 0, 0, 50, '#ffffff', '#2a0c58', 9, 'center', '900');
 drawText(text, cx, cy + depth, px * scale, edge, null, 0, 'center', '900');
 drawText(text, cx, cy, px * scale, face[0], edge, Math.max(2, scale), 'center', '900');
@@ -1963,6 +1996,7 @@ for(const d of pool){
 for(const e of list){
 for(const frac of [0.5, 1.0]){
 for(const g of geos) g.dispose();
+for(const i of chosen) target += blocks[i];
 for(const k of MATERIAL_KEYS){
 for(const k of MATERIAL_KEYS){
 for(const k of Object.keys(pal)) P[k] = typeof pal[k] === 'string' ? hex(pal[k]) : pal[k];
@@ -2052,6 +2086,7 @@ for(let i = 0; i < N; i++) base.push([r() * (COLS + 2) - 1, 0.3 + r() * 1.4, r()
 for(let i = 0; i < PLANT_ORDER.length; i++){
 for(let i = 0; i < arr.length; i += 2){ arr[i] = (u0 + u1) / 2; arr[i + 1] = (v0 + v1) / 2; }
 for(let i = 0; i < b.length; i++){
+for(let i = 0; i < c.blocks.length; i++){
 for(let i = 0; i < cards; i++){
 for(let i = 0; i < h * 0.6; i++){
 for(let i = 0; i < hgt; i++) rig.stand('root', 'm', [16, 16, 16], [x * PX, i * 16, z * PX], LOG);
@@ -2461,6 +2496,7 @@ function tiledBox(w, h, d, map, color = '#ffffff', o = {}){
 function tiledPlane(w, d, map, o = {}){
 function toCanvas(canvas, e){
 function toX(x){ return (x - LX) / CW; }
+function toggleCraftBlock(world, ui, index){
 function togglePause(world){
 function toggleShovel(world, ui){
 function toggleUnlockAll(world){
@@ -2660,6 +2696,7 @@ if(!best || p.cx > best.cx) best = p;
 if(!best || p.cx > best.cx) best = p;
 if(!bin.has(key)) bin.set(key, []);
 if(!bins.has(pv)) bins.set(pv, new Map());
+if(!c.solved) addHotspot(ui, bx, by, 96, 62, 'craftB' + i, { type: 'craftBlock', index: i });
 if(!camState.init){
 if(!canPixel()){
 if(!cg || typeof cg.fillRect !== 'function') return null;
@@ -2703,7 +2740,9 @@ if(!this.ctx) return;
 if(!this.ctx) return;
 if(!timerMat){
 if(!u.p0) continue;
+if(!ui.craftOpen && world.craft && !world.craft.solved) world.craft.picked.length = 0;
 if(!v){ v = make(e); map.set(e, v); }
+if(!world.craft || world.craft.solved) return { ok:false, reason:'solved-or-none' };
 if(!world.slots[slotIndex]) return { ok:false, reason:'no-slot' };
 if(!world.unlockAll && li+1 > world.unlocked) return { ok:false, reason:'locked' };
 if(!world.visual.waveText) return;
@@ -2733,6 +2772,7 @@ if(ahead < this.lastBeat - 0.5) this.lastBeat = -1;
 if(alive){
 if(archerTarget(world, z)){
 if(asleep){
+if(at >= 0){
 if(b > this.lastBeat && b <= ahead){
 if(b.life <= 0) world.qblocks.splice(i, 1);
 if(b.state === 'fall'){
@@ -2746,6 +2786,7 @@ if(c) p.px(ox + x, oy + y, c);
 if(c) return c;
 if(c.kind === 'plant') PLANT_MODELS[c.type].animate(c.inst, fakePlant(c.type, t, c.ph), t, e);
 if(c.kind === 'zombie') c.inst.root.position.x = 0;
+if(c.picked.length >= 4) return { ok:false, reason:'grid-full' };
 if(canHover && (ui.shovel || (ui.sel >= 0 && world.slots[ui.sel]))){
 if(canHover && world.grid){
 if(cell) pressCell(world, ui, cell.row, cell.col);
@@ -2990,6 +3031,8 @@ if(state === 'play') ui.hoverCell = picker.cellAt(p);
 if(stepZombies(world, dt)) return;
 if(stroke){ ctx.lineWidth = sw||4; ctx.strokeStyle = stroke; ctx.lineJoin='round'; ctx.strokeText(text, x, y); }
 if(stroke){ ctx.strokeStyle = stroke; ctx.lineWidth = lw||2.5; ctx.lineJoin='miter'; ctx.lineCap='butt'; ctx.stroke(); }
+if(sum === c.target && !c.solved) drawText('正好！', px + pw - 70, py + 282, 15, '#ffe58a', null, 0, 'center', '900');
+if(sum === c.target){
 if(sun.state === 'fly') continue;
 if(t < 0.35) scale = 2.2 - easeOut(t / 0.35) * 1.2;
 if(t <= 0) continue;
@@ -3026,6 +3069,7 @@ if(typeof document === 'undefined' || !document.createElement) return null;
 if(typeof s === 'number') o.scale.setScalar(s); else o.scale.set(...s);
 if(typeof spec === 'string') return region('n:' + spec + ':' + w + 'x' + h, w, h, noise(spec, 0.09));
 if(types.length < 8){
+if(ui.craftOpen && world.craft){
 if(ui.sel === slotIndex) ui.sel = -1;
 if(ui.sel === slotIndex){
 if(ui.sel >= 0 && world.slots[ui.sel] && world.slots[ui.sel].type === 'coffee' && target && target.asleep) frameFlags.coffee = target;
@@ -3277,6 +3321,7 @@ let staticSet = null;
 let sum = pool.reduce((a,p)=>a+p[1],0), r = rng()*sum;
 let t = 26, i = 0, spawned = 0;
 let t = templates.get(key);
+let target = 0;
 let target = null;
 let text, answer, pool;
 let timerMat = inst.state.timerMat;
@@ -3448,6 +3493,7 @@ paint(makePixels(cg, size, size), size, size, mulberry32(hashKey(key)));
 paint(makePixels(cg, w, h), w, h, mulberry32(hashKey(key)));
 panel(28, 64, W - 56, H - 84, { tone: lv.night ? 'night' : 'jade' });
 panel(px, py, pw, ph, { tone: won ? 'jade' : 'wine' });
+panel(px, py, pw, ph, {});
 panel(px, py, pw, ph, {});
 panel(px, py, pw, ph, {});
 panel(px, py, pw, ph, {});
@@ -3777,6 +3823,7 @@ return { ok:true };
 return { ok:true };
 return { ok:true };
 return { ok:true };
+return { ok:true };
 return { ok:true, active:ui.shovel };
 return { ok:true, added:false };
 return { ok:true, added:true };
@@ -3786,6 +3833,8 @@ return { ok:true, deselected:true };
 return { ok:true, kind:'coffee', def };
 return { ok:true, kind:'plant', def };
 return { ok:true, paused:world.paused };
+return { ok:true, removed:true };
+return { ok:true, solved:true };
 return { root, pv, mats: set, state: {} };
 return { scene, camera, env, fx, update: updateAll, sunAnchors, qblockAnchors, raycastPlant, get mode(){ return mode; } };
 return { sun, moon };
@@ -3800,8 +3849,10 @@ return;
 return;
 return;
 return;
+return;
 ribbon(W / 2, 182, 330, 34, '方块世界 · 3D 画面 · 离线可玩', { color: 'orange', size: 17 });
 ribbon(W / 2, 64, 300, 42, '选 择 你 的 植 物', { color: 'green', size: 23 });
+ribbon(W / 2, py + 4, 220, 40, '合 成 台', { color: c.solved ? 'green' : 'orange', size: 21 });
 ribbon(W / 2, py + 4, 220, 40, '答题方块', { color: 'orange', size: 21 });
 ribbon(W / 2, py + 4, 220, 40, '附 魔 台', { color: 'purple', size: 21 });
 ribbon(W / 2, py + 4, 250, 42, '战 前 热 身', { color: 'orange', size: 22 });
@@ -4129,6 +4180,7 @@ stars.material.uniforms.t.value = t;
 stars.position.copy(camera.position);
 stars.visible = isNight; flies.visible = isNight; clouds.visible = day;
 startLevel(world, li);
+startSun += world.craftBonus || 0;
 startSun = (startSun === undefined) ? 50 : startSun;
 state:'menu',
 state:'walk', animT: rand(world.fxRng,0,TAU), eatT:0, slowT:0,
@@ -4249,6 +4301,7 @@ u.sunDir.value.set(0.35, 0.42, -0.84).normalize(); u.sunColor.value.set('#8090c0
 u.top.value.set('#060a1e'); u.mid.value.set('#1c2a58'); u.bottom.value.set('#101a20');
 u.top.value.set('#160404'); u.mid.value.set('#3c0f08'); u.bottom.value.set('#1c0a08');
 u.top.value.set('#3d8fe0'); u.mid.value.set('#c4e6ff'); u.bottom.value.set('#9ac870');
+ui.craftOpen = !ui.craftOpen;
 ui.hotspots.length = 0;
 ui.hotspots.push({ x, y, w, h, id, action });
 ui.hoverCell = null;
@@ -4367,6 +4420,7 @@ want.pos.y -= (1 - k) * 3; want.pos.z -= (1 - k) * 2;
 want.target.lerp(v3.set(zx, 0.7, zz), k);
 want.target.x += Math.sin(t * 0.15) * 0.3;
 waveText:null, nightHint:0, groanTimer:4,
+while(chosen.size < pickCount) chosen.add(Math.floor(world.fxRng() * 6));
 while(i < pre){
 while(opts.length < 4 && guard++ < 200){
 while(opts.length < 4){
@@ -4381,6 +4435,9 @@ winT:0, loseZombie:null,
 window.addEventListener('keydown', e=> onKey(e.key));
 window: new MeshBasicMaterial({ map: T.glass, color: new Color('#ffffff') }),
 wine: { fill: ['rgba(80,28,34,0.95)', 'rgba(40,10,14,0.96)'], light: 'rgba(240,150,150,0.45)', dark: 'rgba(0,0,0,0.55)', edge: '#0f0304' },
+world.craft = { target, blocks, picked: [], solved: false };
+world.craftBonus = 0;
+world.craftBonus = 50;
 world.enchant = null;
 world.enchant = null; world.enchantCool = 0;
 world.enchant = { plant, question: makeQuestion(world.rng, world.level), feedback: 0, correct: null };
@@ -4426,6 +4483,7 @@ world.ports.sound('click');
 world.ports.sound('click');
 world.ports.sound('click');
 world.ports.sound('click');
+world.ports.sound('click');
 world.ports.sound('dig');
 world.ports.sound('error');
 world.ports.sound('error');
@@ -4454,9 +4512,11 @@ world.ports.sound('select');
 world.ports.sound('select');
 world.ports.sound('select');
 world.ports.sound('select');
+world.ports.sound('select');
 world.ports.sound('shoot');
 world.ports.sound('sun');
 world.ports.sound('sun');
+world.ports.sound('win');
 world.ports.sound('win');
 world.qblockIdx++;
 world.qblocks = []; world.qblockIdx = 0;
@@ -4575,11 +4635,18 @@ z.x = z.toX; z.state = 'walk'; z.poleLost = true;
 { name:'第 3 关 · 最终决战', count:44, slots:8, types:[['normal',4],['cone',3],['bucket',2],['vault',2],['newspaper',2],['screen',2],['archer',2],['bomber',2],['blinker',2]] },
 { name:'第 4 关 · 月夜突袭', count:46, slots:8, night:true, types:[['normal',3],['cone',3],['bucket',2],['vault',2],['newspaper',3],['screen',3],['archer',2],['bomber',2],['blinker',3]] },
 { name:'第 5 关 · 烈焰下界', count:52, slots:8, night:true, nether:true,
+{ size: 26, color: picked ? 'green' : 'purple', disabled: c.solved });
 { spec: TALL, n: 300, w: 16, h: 16, s: [0.5, 0.75] },
 { spec: flower('corn', '#4a7aff', '#ffffff'), n: 14, w: 16, h: 16, s: [0.7, 0.85] },
 { spec: flower('dandelion', '#ffd23a', '#ffb020'), n: 26, w: 16, h: 16, s: [0.7, 0.85] },
 { spec: flower('poppy', '#e03030', '#2a2a2a'), n: 26, w: 16, h: 16, s: [0.7, 0.85] },
+{ type: 'craftToggle' }, { size: 16, color: c && c.solved ? 'green' : 'orange' });
 { type: 'startQuiz' }, { disabled: !world.slots.length, size: 20, color: 'orange' });
+}
+}
+}
+}
+}
 }
 }
 }

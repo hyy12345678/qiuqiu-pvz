@@ -13,6 +13,10 @@
       "count": 1
     },
     {
+      "path": "tests/craft.test.mjs",
+      "count": 5
+    },
+    {
       "path": "tests/enchant.test.mjs",
       "count": 7
     },
@@ -173,9 +177,10 @@
       "count": 6
     }
   ],
-  "total": 277,
+  "total": 282,
   "covered": [
     "tests/actions.test.mjs",
+    "tests/craft.test.mjs",
     "tests/enchant.test.mjs",
     "tests/fingerprint.test.mjs",
     "tests/game.test.mjs",

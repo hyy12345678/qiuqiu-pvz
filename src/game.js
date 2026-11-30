@@ -1,5 +1,5 @@
 import { startQuiz, answerQuiz, updateQuiz, toggleUnlockAll, answerEnchant, updateEnchant } from './core/world.js';
-import { pickSlot, toggleShovel, pressCell, collectSun, collectQBlock, chooseLevel, togglePause, removeSlot, pickTeamPlant } from './core/actions.js';
+import { pickSlot, toggleShovel, pressCell, collectSun, collectQBlock, chooseLevel, togglePause, removeSlot, pickTeamPlant, toggleCraftBlock } from './core/actions.js';
 import { updatePlay } from './core/sim.js';
 import { clearSelection, logicalPicker } from './ui/state.js';
 import { hitHotspot } from './ui/hotspots.js';
@@ -16,6 +16,13 @@ export function createGame({ world, ui, frameState, audio, render, now, requestF
       case 'shovel': toggleShovel(world, ui); return;
       case 'slot': removeSlot(world, ui, action.index); return;
       case 'plantPick': pickTeamPlant(world, ui, action.plant); return;
+      case 'craftToggle':
+        // E38：开合合成台模态——纯界面态存 ui；关掉时顺手清合成格（配方重看一遍）
+        ui.craftOpen = !ui.craftOpen;
+        if(!ui.craftOpen && world.craft && !world.craft.solved) world.craft.picked.length = 0;
+        audio.click();
+        return;
+      case 'craftBlock': toggleCraftBlock(world, ui, action.index); return;
       case 'startQuiz':
         if(world.slots.length) startQuiz(world); else audio.error();
         return;

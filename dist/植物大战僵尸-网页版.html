@@ -12,7 +12,7 @@
 <body>
 <canvas id="game"></canvas>
 <script>
-/* build: v0.1.0 pretty · src cd1f3685 */
+/* build: v0.1.0 pretty · src 1e28aeb8 */
 "use strict";
 (() => {
   // src/core/rng.js
@@ -546,6 +546,9 @@
       winT: 0,
       loseZombie: null,
       quiz: null,
+      craft: null,
+      craftBonus: 0,
+      // E38：合成台配方与奖励
       enchant: null,
       // E36：附魔模态（开着时战斗暂停）
       enchantCool: 0
@@ -556,6 +559,14 @@
     world.level = li;
     world.state = "select";
     world.slots = [];
+    const blocks = Array.from({ length: 6 }, () => 2 + Math.floor(world.fxRng() * 8));
+    const pickCount = world.fxRng() < 0.5 ? 2 : 3;
+    const chosen = /* @__PURE__ */ new Set();
+    while (chosen.size < pickCount) chosen.add(Math.floor(world.fxRng() * 6));
+    let target = 0;
+    for (const i of chosen) target += blocks[i];
+    world.craft = { target, blocks, picked: [], solved: false };
+    world.craftBonus = 0;
     world.ports.sound("click");
   }
   function isNight(world) {
@@ -573,6 +584,7 @@
     startSun = startSun === void 0 ? 50 : startSun;
     const lv = LEVELS[world.level];
     if (lv.night) startSun += 100;
+    startSun += world.craftBonus || 0;
     world.state = "play";
     world.paused = false;
     world.t = -3.2;
@@ -1361,11 +1373,12 @@
       ["🌋", "第 5 关 · 烈焰下界：天上不掉矿石，但蘑菇不用打盹，直接开工"],
       ["🪄", "战斗中点一株射手植物可以附魔：答对一题火力翻倍 30 秒（25 阳光）"],
       ["❓", "天上偶尔掉下紫色问号方块：点它答题，答对立刻 +100 阳光"],
+      ["🎁", "选卡界面有合成台：把数字方块凑成目标数，本局开局 +50 阳光"],
       ["🌙", "夜间关卡：天上不掉太阳，开局多给 100 阳光"],
       ["🏁", "小推车是最后防线，消灭全部僵尸即可过关"]
     ];
     for (let i = 0; i < lines.length; i++) {
-      const y = py + 60 + i * 20;
+      const y = py + 60 + i * 19;
       if (i % 2 === 0) {
         const g2 = "rgba(255,255,255,0.05)";
         drawRow(px + 26, y - 12, pw - 52, 23, g2);
@@ -1587,6 +1600,18 @@
     gem(zx + 8, zy + 8, 3.5);
     gem(zx + 322, zy + 8, 3.5);
     drawButton(ui, 56, 20, 128, 40, "返回", "back", { type: "nav", state: "menu" }, { size: 17, color: "blue" });
+    const c = world.craft;
+    drawButton(
+      ui,
+      196,
+      20,
+      150,
+      40,
+      c && c.solved ? "合成台 ✓" : "合成台",
+      "craft",
+      { type: "craftToggle" },
+      { size: 16, color: c && c.solved ? "green" : "orange" }
+    );
     drawButton(
       ui,
       W - 286,
@@ -1598,6 +1623,58 @@
       { type: "startQuiz" },
       { disabled: !world.slots.length, size: 20, color: "orange" }
     );
+    if (ui.craftOpen && world.craft) {
+      const c2 = world.craft;
+      dimmer(W, H, 0.55);
+      const pw = 520, ph2 = 330, px = W / 2 - pw / 2, py = H / 2 - ph2 / 2;
+      panel(px, py, pw, ph2, {});
+      ribbon(W / 2, py + 4, 220, 40, "合 成 台", { color: c2.solved ? "green" : "orange", size: 21 });
+      drawText(
+        c2.solved ? "已合成！本局开局 +50 阳光" : "把数字方块凑成目标数，本局开局 +50 阳光（每关一次）",
+        W / 2,
+        py + 50,
+        14,
+        c2.solved ? "#d0ffc0" : "#ffe8c8",
+        null,
+        0,
+        "center",
+        "800"
+      );
+      drawText("目标", px + 92, py + 108, 15, "#fff0c0", null, 0, "center", "900");
+      drawText(String(c2.target), px + 92, py + 152, 44, "#ffffff", "#5a3a08", 6, "center", "900");
+      for (let i = 0; i < c2.blocks.length; i++) {
+        const bx = px + 170 + i % 3 * 118, by = py + 82 + Math.floor(i / 3) * 78;
+        const picked = c2.picked.includes(i);
+        if (!c2.solved) addHotspot(ui, bx, by, 96, 62, "craftB" + i, { type: "craftBlock", index: i });
+        drawButton(
+          ui,
+          bx,
+          by,
+          96,
+          62,
+          String(c2.blocks[i]),
+          "craftB" + i,
+          c2.solved ? null : { type: "craftBlock", index: i },
+          { size: 26, color: picked ? "green" : "purple", disabled: c2.solved }
+        );
+      }
+      const sum = c2.picked.reduce((a, i) => a + c2.blocks[i], 0);
+      const now = c2.picked.map((i) => c2.blocks[i]).join(" + ") || "…";
+      drawText("合成格（最多 4 个，再点取回）", px + pw / 2 + 60, py + 252, 12.5, "#c8dcc0", null, 0, "center", "700");
+      drawText(
+        now + " = " + sum,
+        px + pw / 2 + 60,
+        py + 282,
+        20,
+        c2.solved ? "#b8ff7a" : sum === c2.target ? "#ffd060" : "#fff0d0",
+        "rgba(0,0,0,0.6)",
+        4,
+        "center",
+        "900"
+      );
+      if (sum === c2.target && !c2.solved) drawText("正好！", px + pw - 70, py + 282, 15, "#ffe58a", null, 0, "center", "900");
+      drawButton(ui, px + pw - 130, py + ph2 - 56, 110, 42, "关闭", "craftClose", { type: "craftToggle" }, { size: 16, color: "blue" });
+    }
   }
 
   // src/render/scenes/quiz.js
@@ -2656,6 +2733,27 @@
     }
     return { ok: false, reason: "no-block" };
   }
+  function toggleCraftBlock(world, ui, index) {
+    if (!world.craft || world.craft.solved) return { ok: false, reason: "solved-or-none" };
+    const c = world.craft;
+    const at = c.picked.indexOf(index);
+    if (at >= 0) {
+      c.picked.splice(at, 1);
+      world.ports.sound("click");
+      return { ok: true, removed: true };
+    }
+    if (c.picked.length >= 4) return { ok: false, reason: "grid-full" };
+    c.picked.push(index);
+    const sum = c.picked.reduce((a, i) => a + c.blocks[i], 0);
+    if (sum === c.target) {
+      c.solved = true;
+      world.craftBonus = 50;
+      world.ports.sound("win");
+      return { ok: true, solved: true };
+    }
+    world.ports.sound("select");
+    return { ok: true };
+  }
 
   // src/core/sim.js
   var FIRST_SPAWN_HINT = {
@@ -3270,6 +3368,14 @@
           return;
         case "plantPick":
           pickTeamPlant(world, ui, action.plant);
+          return;
+        case "craftToggle":
+          ui.craftOpen = !ui.craftOpen;
+          if (!ui.craftOpen && world.craft && !world.craft.solved) world.craft.picked.length = 0;
+          audio.click();
+          return;
+        case "craftBlock":
+          toggleCraftBlock(world, ui, action.index);
           return;
         case "startQuiz":
           if (world.slots.length) startQuiz(world);

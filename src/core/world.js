@@ -36,6 +36,7 @@ export function createWorld(init = {}){
     },
     winT:0, loseZombie:null,
     quiz:null,
+    craft:null, craftBonus:0,             // E38：合成台配方与奖励
     enchant:null,         // E36：附魔模态（开着时战斗暂停）
     enchantCool:0,        // E36：附魔冷却（全局共享）
   };
@@ -45,6 +46,17 @@ export function startLevel(world, li){
   world.level = li;
   world.state = 'select';
   world.slots = [];
+  // E38：合成台配方。走 fxRng：配方是界面内容、奖励是固定值，
+  // 不该动战斗流（startLevel 之后 beginPlay 要用 world.rng 重建出怪表）。
+  // 目标取数块中 2~3 块之和：生成时就保证可解，不会出现凑不出的死题。
+  const blocks = Array.from({ length: 6 }, () => 2 + Math.floor(world.fxRng() * 8));   // 2..9
+  const pickCount = world.fxRng() < 0.5 ? 2 : 3;
+  const chosen = new Set();
+  while(chosen.size < pickCount) chosen.add(Math.floor(world.fxRng() * 6));
+  let target = 0;
+  for(const i of chosen) target += blocks[i];
+  world.craft = { target, blocks, picked: [], solved: false };
+  world.craftBonus = 0;
   world.ports.sound('click');
 }
 
@@ -66,6 +78,7 @@ export function beginPlay(world, startSun){
   startSun = (startSun === undefined) ? 50 : startSun;
   const lv = LEVELS[world.level];
   if(lv.night) startSun += 100;   // 夜战没有天降太阳，开局多给一些补偿
+  startSun += world.craftBonus || 0;   // E38：合成台奖励（每关一次，此处并入后由 startLevel 重置）
   world.state = 'play';
   world.paused = false;
   world.t = -3.2;

@@ -194,3 +194,28 @@ export function collectQBlock(world, x, y){
   }
   return { ok:false, reason:'no-block' };
 }
+
+// E38：合成台。点数字方块进合成格（最多 4 个），再点取回；
+// 格内之和正好等于目标 → 开局 +50 阳光（每关一次）。凑过头自己调整，
+// 无限重试——这是练凑数的地方，不是考试。
+export function toggleCraftBlock(world, ui, index){
+  if(!world.craft || world.craft.solved) return { ok:false, reason:'solved-or-none' };
+  const c = world.craft;
+  const at = c.picked.indexOf(index);
+  if(at >= 0){
+    c.picked.splice(at, 1);
+    world.ports.sound('click');
+    return { ok:true, removed:true };
+  }
+  if(c.picked.length >= 4) return { ok:false, reason:'grid-full' };
+  c.picked.push(index);
+  const sum = c.picked.reduce((a, i) => a + c.blocks[i], 0);
+  if(sum === c.target){
+    c.solved = true;
+    world.craftBonus = 50;
+    world.ports.sound('win');
+    return { ok:true, solved:true };
+  }
+  world.ports.sound('select');
+  return { ok:true };
+}

@@ -146,6 +146,41 @@ export function renderSelect(t, world, ui){
   gem(zx + 8, zy + 8, 3.5); gem(zx + 322, zy + 8, 3.5);
 
   drawButton(ui, 56, 20, 128, 40, '返回', 'back', { type: 'nav', state: 'menu' }, { size: 17, color: 'blue' });
+  // E38：合成台入口。配方状态画在按钮徽章上（已合成显示 +50）
+  const c = world.craft;
+  drawButton(ui, 196, 20, 150, 40, c && c.solved ? '合成台 ✓' : '合成台', 'craft',
+    { type: 'craftToggle' }, { size: 16, color: c && c.solved ? 'green' : 'orange' });
   drawButton(ui, W - 286, H - 88, 198, 52, world.slots.length ? '开 始 战 斗' : '请先选择植物', 'go',
     { type: 'startQuiz' }, { disabled: !world.slots.length, size: 20, color: 'orange' });
+
+  // ---- E38：合成台模态 ----
+  if(ui.craftOpen && world.craft){
+    const c = world.craft;
+    dimmer(W, H, 0.55);
+    const pw = 520, ph = 330, px = W / 2 - pw / 2, py = H / 2 - ph / 2;
+    panel(px, py, pw, ph, {});
+    ribbon(W / 2, py + 4, 220, 40, '合 成 台', { color: c.solved ? 'green' : 'orange', size: 21 });
+    drawText(c.solved ? '已合成！本局开局 +50 阳光' : '把数字方块凑成目标数，本局开局 +50 阳光（每关一次）',
+      W / 2, py + 50, 14, c.solved ? '#d0ffc0' : '#ffe8c8', null, 0, 'center', '800');
+    // 目标数大字
+    drawText('目标', px + 92, py + 108, 15, '#fff0c0', null, 0, 'center', '900');
+    drawText(String(c.target), px + 92, py + 152, 44, '#ffffff', '#5a3a08', 6, 'center', '900');
+    // 六个数字块（2 行 × 3）
+    for(let i = 0; i < c.blocks.length; i++){
+      const bx = px + 170 + (i % 3) * 118, by = py + 82 + Math.floor(i / 3) * 78;
+      const picked = c.picked.includes(i);
+      if(!c.solved) addHotspot(ui, bx, by, 96, 62, 'craftB' + i, { type: 'craftBlock', index: i });
+      drawButton(ui, bx, by, 96, 62, String(c.blocks[i]), 'craftB' + i,
+        c.solved ? null : { type: 'craftBlock', index: i },
+        { size: 26, color: picked ? 'green' : 'purple', disabled: c.solved });
+    }
+    // 合成格：当前已选与总和
+    const sum = c.picked.reduce((a, i) => a + c.blocks[i], 0);
+    const now = c.picked.map(i => c.blocks[i]).join(' + ') || '…';
+    drawText('合成格（最多 4 个，再点取回）', px + pw / 2 + 60, py + 252, 12.5, '#c8dcc0', null, 0, 'center', '700');
+    drawText(now + ' = ' + sum, px + pw / 2 + 60, py + 282, 20,
+      c.solved ? '#b8ff7a' : (sum === c.target ? '#ffd060' : '#fff0d0'), 'rgba(0,0,0,0.6)', 4, 'center', '900');
+    if(sum === c.target && !c.solved) drawText('正好！', px + pw - 70, py + 282, 15, '#ffe58a', null, 0, 'center', '900');
+    drawButton(ui, px + pw - 130, py + ph - 56, 110, 42, '关闭', 'craftClose', { type: 'craftToggle' }, { size: 16, color: 'blue' });
+  }
 }
